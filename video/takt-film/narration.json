@@ -1,0 +1,42 @@
+{
+ "voice": "EXAVITQu4vr4xnSDxMaL",
+ "model": "eleven_v4",
+ "lines": [
+  {
+   "id": "s1",
+   "text": "Reja bir xil — 40 ta avtomobil. Unda nega ikki xil vaqt bor: 675 soniya va 657 soniya?"
+  },
+  {
+   "id": "s2",
+   "text": "{Takt Time} xaridor talabiga mos ishlab chiqarish ritmini koʻrsatadi. Uning formulasi: sof reja vaqti oltmishga koʻpaytiriladi va xaridor talabiga boʻlinadi."
+  },
+  {
+   "id": "s3",
+   "text": "Toʻrt yuz ellik daqiqani oltmishga koʻpaytirib, qirqqa boʻlsak, 675 soniya chiqadi. Demak, liniyadan har 11 daqiqa-yu 15 soniyada bitta avtomobil chiqishi kerak."
+  },
+  {
+   "id": "s4",
+   "text": "Endi {Uptime} nima ekanini koʻraylik. {Uptime} liniya ish vaqtining necha foizida haqiqatan ishlaganini koʻrsatadi."
+  },
+  {
+   "id": "s5",
+   "text": "Masalan, haqiqiy ish vaqti 460 daqiqa. Smena davomida operator xatosi sababli liniya 12 daqiqa toʻxtab qoldi."
+  },
+  {
+   "id": "s6",
+   "text": "{Uptime} formulasi: ish vaqtidan toʻxtash vaqti ayriladi, ish vaqtiga boʻlinadi va yuzga koʻpaytiriladi. Toʻrt yuz oltmishdan oʻn ikkini ayirsak, 448 qoladi. Toʻrt yuz qirq sakkizni toʻrt yuz oltmishga boʻlib, yuzga koʻpaytirsak, 97,39 foiz chiqadi."
+  },
+  {
+   "id": "s7",
+   "text": "{Actual Takt Time} esa toʻxtashlarni hisobga olib, liniya ishlayotgan paytda rejani bajarish uchun kerakli ritmni koʻrsatadi. Uning formulasi: {Takt Time} {Uptime} foiziga koʻpaytiriladi va yuzga boʻlinadi."
+  },
+  {
+   "id": "s8",
+   "text": "Olti yuz yetmish beshni toʻqson yetti butun yuzdan oʻttiz toʻqqizga koʻpaytirib, yuzga boʻlsak, taxminan 657 soniya chiqadi. Demak, liniya ishlaganda har 10 daqiqa-yu 57 soniyada bitta avtomobil chiqishi kerak."
+  },
+  {
+   "id": "s9",
+   "text": "Qisqasi, {Takt Time} xaridor talabidan kelib chiqadi. {Actual Takt Time} esa toʻxtashlarni hisobga olib, liniya ishlaganda qanday ritmni ushlash kerakligini bildiradi. Toʻxtashlar qancha kam boʻlsa, rejani bajarish shuncha oson boʻladi."
+  }
+ ]
+}
