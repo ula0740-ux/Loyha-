@@ -1,0 +1,517 @@
+{
+ "s01": {
+  "duration": 4.91102,
+  "words": [
+   {
+    "text": "—",
+    "start": 0,
+    "end": 0.107
+   },
+   {
+    "text": "Bogʻni",
+    "start": 0.16,
+    "end": 0.48
+   },
+   {
+    "text": "aylanamizmi,",
+    "start": 0.56,
+    "end": 1.253
+   },
+   {
+    "text": "Mittivoy?",
+    "start": 1.307,
+    "end": 2.16
+   },
+   {
+    "text": "Bolakay",
+    "start": 2.48,
+    "end": 2.88
+   },
+   {
+    "text": "mushukchani",
+    "start": 2.92,
+    "end": 3.44
+   },
+   {
+    "text": "savatchaga",
+    "start": 3.52,
+    "end": 4.08
+   },
+   {
+    "text": "oʻtqazdi.",
+    "start": 4.107,
+    "end": 4.88
+   }
+  ]
+ },
+ "s02": {
+  "duration": 5.407347,
+  "words": [
+   {
+    "text": "Ular",
+    "start": 0,
+    "end": 0.24
+   },
+   {
+    "text": "yoʻlga",
+    "start": 0.32,
+    "end": 0.72
+   },
+   {
+    "text": "tushishdi.",
+    "start": 0.76,
+    "end": 1.76
+   },
+   {
+    "text": "Mayin",
+    "start": 1.84,
+    "end": 2.16
+   },
+   {
+    "text": "shamol",
+    "start": 2.24,
+    "end": 2.8
+   },
+   {
+    "text": "Mittivoyning",
+    "start": 2.92,
+    "end": 3.52
+   },
+   {
+    "text": "moʻylovlarini",
+    "start": 3.6,
+    "end": 4.32
+   },
+   {
+    "text": "qitiqladi.",
+    "start": 4.4,
+    "end": 5.44
+   }
+  ]
+ },
+ "s03": {
+  "duration": 5.720816,
+  "words": [
+   {
+    "text": "Birdan",
+    "start": 0,
+    "end": 0.48
+   },
+   {
+    "text": "Mittivoyning",
+    "start": 0.64,
+    "end": 1.36
+   },
+   {
+    "text": "quloqlari",
+    "start": 1.4,
+    "end": 1.84
+   },
+   {
+    "text": "dikkaydi.",
+    "start": 1.92,
+    "end": 2.96
+   },
+   {
+    "text": "Qarshisida",
+    "start": 3,
+    "end": 3.68
+   },
+   {
+    "text": "oltin",
+    "start": 3.76,
+    "end": 4.08
+   },
+   {
+    "text": "kapalak",
+    "start": 4.16,
+    "end": 4.56
+   },
+   {
+    "text": "uchardi!",
+    "start": 4.68,
+    "end": 5.68
+   }
+  ]
+ },
+ "s04": {
+  "duration": 4.989388,
+  "words": [
+   {
+    "text": "Kapalak",
+    "start": 0,
+    "end": 0.56
+   },
+   {
+    "text": "koʻprik",
+    "start": 0.64,
+    "end": 0.96
+   },
+   {
+    "text": "tomon",
+    "start": 1,
+    "end": 1.28
+   },
+   {
+    "text": "uchdi.",
+    "start": 1.36,
+    "end": 2.16
+   },
+   {
+    "text": "Bolakay",
+    "start": 2.2,
+    "end": 2.72
+   },
+   {
+    "text": "yoʻlda",
+    "start": 2.8,
+    "end": 3.04
+   },
+   {
+    "text": "shoxchani",
+    "start": 3.12,
+    "end": 3.6
+   },
+   {
+    "text": "koʻrib,",
+    "start": 3.64,
+    "end": 4
+   },
+   {
+    "text": "toʻxtadi.",
+    "start": 4.04,
+    "end": 5.04
+   }
+  ]
+ },
+ "s05": {
+  "duration": 5.32898,
+  "words": [
+   {
+    "text": "—",
+    "start": 0,
+    "end": 0.04
+   },
+   {
+    "text": "Bir",
+    "start": 0.08,
+    "end": 0.24
+   },
+   {
+    "text": "daqiqa,",
+    "start": 0.32,
+    "end": 0.96
+   },
+   {
+    "text": "Mittivoy!",
+    "start": 1.08,
+    "end": 2.08
+   },
+   {
+    "text": "Bolakay",
+    "start": 2.16,
+    "end": 2.56
+   },
+   {
+    "text": "velosipeddan",
+    "start": 2.64,
+    "end": 3.36
+   },
+   {
+    "text": "tushib,",
+    "start": 3.4,
+    "end": 3.84
+   },
+   {
+    "text": "shoxchani",
+    "start": 3.92,
+    "end": 4.4
+   },
+   {
+    "text": "oldi.",
+    "start": 4.48,
+    "end": 5.28
+   }
+  ]
+ },
+ "s06": {
+  "duration": 4.91102,
+  "words": [
+   {
+    "text": "Bolakay",
+    "start": 0,
+    "end": 0.48
+   },
+   {
+    "text": "shoxchani",
+    "start": 0.56,
+    "end": 1.04
+   },
+   {
+    "text": "maysaga",
+    "start": 1.08,
+    "end": 1.52
+   },
+   {
+    "text": "qoʻydi.",
+    "start": 1.56,
+    "end": 2.36
+   },
+   {
+    "text": "Kapalak",
+    "start": 2.4,
+    "end": 2.8
+   },
+   {
+    "text": "esa",
+    "start": 2.88,
+    "end": 3.2
+   },
+   {
+    "text": "uning",
+    "start": 3.36,
+    "end": 3.52
+   },
+   {
+    "text": "uchiga",
+    "start": 3.6,
+    "end": 3.84
+   },
+   {
+    "text": "qoʻndi.",
+    "start": 3.92,
+    "end": 4.88
+   }
+  ]
+ },
+ "s07": {
+  "duration": 6.347755,
+  "words": [
+   {
+    "text": "Bolakay",
+    "start": 0,
+    "end": 0.56
+   },
+   {
+    "text": "velosipedini",
+    "start": 0.64,
+    "end": 1.28
+   },
+   {
+    "text": "yetaklab",
+    "start": 1.4,
+    "end": 2
+   },
+   {
+    "text": "koʻprikdan",
+    "start": 2.08,
+    "end": 2.64
+   },
+   {
+    "text": "oʻtdi.",
+    "start": 2.68,
+    "end": 3.6
+   },
+   {
+    "text": "Mittivoy",
+    "start": 3.68,
+    "end": 4.24
+   },
+   {
+    "text": "shildiragan",
+    "start": 4.32,
+    "end": 4.88
+   },
+   {
+    "text": "soyga",
+    "start": 4.96,
+    "end": 5.28
+   },
+   {
+    "text": "qaradi.",
+    "start": 5.36,
+    "end": 6.32
+   }
+  ]
+ },
+ "s08": {
+  "duration": 6.269388,
+  "words": [
+   {
+    "text": "Koʻprik",
+    "start": 0,
+    "end": 0.4
+   },
+   {
+    "text": "ortida",
+    "start": 0.48,
+    "end": 1.04
+   },
+   {
+    "text": "katta",
+    "start": 1.08,
+    "end": 1.44
+   },
+   {
+    "text": "gulzor",
+    "start": 1.52,
+    "end": 1.92
+   },
+   {
+    "text": "ochildi.",
+    "start": 2,
+    "end": 2.96
+   },
+   {
+    "text": "Mittivoy",
+    "start": 3.08,
+    "end": 3.6
+   },
+   {
+    "text": "qaysi",
+    "start": 3.64,
+    "end": 3.96
+   },
+   {
+    "text": "tomonga",
+    "start": 4,
+    "end": 4.4
+   },
+   {
+    "text": "qarashni",
+    "start": 4.44,
+    "end": 4.88
+   },
+   {
+    "text": "bilmay",
+    "start": 4.96,
+    "end": 5.28
+   },
+   {
+    "text": "qoldi!",
+    "start": 5.32,
+    "end": 6.24
+   }
+  ]
+ },
+ "s09": {
+  "duration": 5.407347,
+  "words": [
+   {
+    "text": "Kapalak",
+    "start": 0,
+    "end": 0.48
+   },
+   {
+    "text": "yana",
+    "start": 0.56,
+    "end": 0.88
+   },
+   {
+    "text": "qaytdi.",
+    "start": 0.92,
+    "end": 1.84
+   },
+   {
+    "text": "Bu",
+    "start": 1.92,
+    "end": 2
+   },
+   {
+    "text": "safar",
+    "start": 2.08,
+    "end": 2.48
+   },
+   {
+    "text": "u",
+    "start": 2.56,
+    "end": 2.8
+   },
+   {
+    "text": "Mittivoyning",
+    "start": 2.88,
+    "end": 3.6
+   },
+   {
+    "text": "savatchasiga",
+    "start": 3.68,
+    "end": 4.4
+   },
+   {
+    "text": "qoʻndi.",
+    "start": 4.44,
+    "end": 5.36
+   }
+  ]
+ },
+ "s10": {
+  "duration": 6.765714,
+  "words": [
+   {
+    "text": "—",
+    "start": 0,
+    "end": 0.04
+   },
+   {
+    "text": "Xayr,",
+    "start": 0.08,
+    "end": 0.48
+   },
+   {
+    "text": "kapalak!",
+    "start": 0.56,
+    "end": 1.44
+   },
+   {
+    "text": "Bolakay",
+    "start": 1.48,
+    "end": 1.92
+   },
+   {
+    "text": "va",
+    "start": 2,
+    "end": 2.08
+   },
+   {
+    "text": "Mittivoy",
+    "start": 2.16,
+    "end": 2.72
+   },
+   {
+    "text": "uyga",
+    "start": 2.8,
+    "end": 3.04
+   },
+   {
+    "text": "qaytishdi.",
+    "start": 3.12,
+    "end": 4.16
+   },
+   {
+    "text": "Kapalak",
+    "start": 4.2,
+    "end": 4.72
+   },
+   {
+    "text": "gullar",
+    "start": 4.88,
+    "end": 5.28
+   },
+   {
+    "text": "orasiga",
+    "start": 5.44,
+    "end": 5.76
+   },
+   {
+    "text": "uchib",
+    "start": 5.84,
+    "end": 6.08
+   },
+   {
+    "text": "ketdi.",
+    "start": 6.2,
+    "end": 6.8
+   }
+  ]
+ }
+}
