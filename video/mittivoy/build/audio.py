@@ -1,4 +1,4 @@
-"""Mittivoy cartoon soundtrack (60 s): VO, soft synthesized music box + pads (C major, 84 BPM), gentle nature SFX, ducking,
+"""Mittivoy cartoon soundtrack (60 s): VO, the user song (arg 2) or a soft synthesized music box + pads (C major, 84 BPM), gentle nature SFX, ducking,
 two-pass loudnorm -14 LUFS + limiter.  usage: audio.py OUT.wav"""
 import json, subprocess, sys
 from pathlib import Path
@@ -191,7 +191,8 @@ for b in range(nb):
         s = mbox(f); pan = .5 + .25 * np.sin(i)
         put(music[:, 0], tt, s, .09 * (1 - pan) * 2); put(music[:, 1], tt, s, .09 * pan * 2)
 music = lp(music.T[0], 2)[:, None] * np.array([[1, 0]]) + lp(music.T[1], 2)[:, None] * np.array([[0, 1]])
-SONG = None
+SONG = Path(sys.argv[2]) if len(sys.argv) > 2 else None  # user song replaces the synth bed
+if SONG: music = np.zeros((N, 2))
 # ---------- voice chain (no change to words or timing)
 def ff(x, af, ch=1):
     p_in, p_out = OUT.parent / "_in.wav", OUT.parent / "_out.wav"
@@ -224,8 +225,9 @@ if SONG and SONG.exists():
     a = int(off * SR); m = song[a:a + N]; music[:len(m)] = m
     music = ff(music, "equalizer=f=2800:t=q:w=1.1:g=-4,equalizer=f=250:t=q:w=1:g=-1.5", 2)
     music *= 10 ** ((-17.0 - lufs(music, 2)) / 20)
-music = ff(music, "aecho=0.8:0.7:180|320:0.25|0.15,equalizer=f=3000:t=q:w=1:g=-3", 2)
-music *= 10 ** ((-19.0 - lufs(music, 2)) / 20)
+if not SONG:
+    music = ff(music, "aecho=0.8:0.7:180|320:0.25|0.15,equalizer=f=3000:t=q:w=1:g=-3", 2)
+    music *= 10 ** ((-19.0 - lufs(music, 2)) / 20)
 fade = np.clip(t / 1.5, 0, 1) * np.clip((T - t) / 2.5, 0, 1)
 # duck under speech (-12 dB, attack 60 ms, release 450 ms)
 act = np.convolve(np.abs(voice), np.ones(int(.03 * SR)) / int(.03 * SR), "same") > 10 ** (-38 / 20)
