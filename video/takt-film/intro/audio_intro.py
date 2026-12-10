@@ -27,3 +27,5 @@ tmp = H / '_intro_raw.wav'
 subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f64le', '-ar', str(SR), '-ac', '1', '-i', '-', str(tmp)], input=mix.tobytes(), check=True)
 subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(tmp), '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11,alimiter=limit=0.89', '-ar', str(SR), '-ac', '2', sys.argv[1]], check=True)
 tmp.unlink(); print('->', sys.argv[1])
+# SFX alone, for build/remix_music.py (which mixes the intro together with the film)
+subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f64le', '-ar', str(SR), '-ac', '1', '-i', '-', str(H / 'intro_sfx.wav')], input=(sfx * 2).tobytes(), check=True)
