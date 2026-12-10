@@ -1,0 +1,297 @@
+{
+ "text": "Assalomu alaykum, hammaga! Bugungi mavzumiz: {Takt Time}, {Uptime} va {Actual Takt Time}.",
+ "tts": "Assalomu alaykum, hammaga! Bugungi mavzumiz: Takt Time, Uptime va Actual Takt Time.",
+ "takes": [
+  {
+   "take": 1,
+   "similarity": 1,
+   "problems": [],
+   "words": [
+    {
+     "text": "Assalomu",
+     "start": 0,
+     "end": 0.533
+    },
+    {
+     "text": "alaykum,",
+     "start": 0.587,
+     "end": 0.92
+    },
+    {
+     "text": "hammaga!",
+     "start": 0.96,
+     "end": 1.68
+    },
+    {
+     "text": "Bugungi",
+     "start": 1.92,
+     "end": 2.24
+    },
+    {
+     "text": "mavzumiz:",
+     "start": 2.32,
+     "end": 3.24
+    },
+    {
+     "text": "Takt",
+     "start": 3.44,
+     "end": 3.68
+    },
+    {
+     "text": "Time,",
+     "start": 3.76,
+     "end": 4.32
+    },
+    {
+     "text": "Uptime",
+     "start": 4.4,
+     "end": 4.96
+    },
+    {
+     "text": "va",
+     "start": 5.2,
+     "end": 5.36
+    },
+    {
+     "text": "Actual",
+     "start": 5.6,
+     "end": 6
+    },
+    {
+     "text": "Takt",
+     "start": 6.08,
+     "end": 6.32
+    },
+    {
+     "text": "Time.",
+     "start": 6.4,
+     "end": 6.88
+    }
+   ]
+  },
+  {
+   "take": 2,
+   "similarity": 0.9230769230769231,
+   "problems": [
+    {
+     "expected": "mavzumiz",
+     "heard": "mavzuyimiz"
+    },
+    {
+     "expected": "takt",
+     "heard": "tag"
+    },
+    {
+     "expected": "takt",
+     "heard": "tag"
+    }
+   ],
+   "words": [
+    {
+     "text": "Assalomu",
+     "start": 0,
+     "end": 0.533
+    },
+    {
+     "text": "alaykum,",
+     "start": 0.587,
+     "end": 0.96
+    },
+    {
+     "text": "hammaga!",
+     "start": 1.04,
+     "end": 1.68
+    },
+    {
+     "text": "Bugungi",
+     "start": 1.92,
+     "end": 2.32
+    },
+    {
+     "text": "mavzumiz:",
+     "start": 2.36,
+     "end": 3.44
+    },
+    {
+     "text": "Takt",
+     "start": 3.48,
+     "end": 3.68
+    },
+    {
+     "text": "Time,",
+     "start": 3.76,
+     "end": 4.32
+    },
+    {
+     "text": "Uptime",
+     "start": 4.4,
+     "end": 4.88
+    },
+    {
+     "text": "va",
+     "start": 5.12,
+     "end": 5.28
+    },
+    {
+     "text": "Actual",
+     "start": 5.52,
+     "end": 5.92
+    },
+    {
+     "text": "Takt",
+     "start": 6,
+     "end": 6.24
+    },
+    {
+     "text": "Time.",
+     "start": 6.32,
+     "end": 6.88
+    }
+   ]
+  },
+  {
+   "take": 3,
+   "similarity": 0.9743589743589743,
+   "problems": [
+    {
+     "expected": "mavzumiz",
+     "heard": "mavzuyimiz"
+    }
+   ],
+   "words": [
+    {
+     "text": "Assalomu",
+     "start": 0,
+     "end": 0.48
+    },
+    {
+     "text": "alaykum,",
+     "start": 0.52,
+     "end": 0.92
+    },
+    {
+     "text": "hammaga!",
+     "start": 0.96,
+     "end": 1.52
+    },
+    {
+     "text": "Bugungi",
+     "start": 1.92,
+     "end": 2.32
+    },
+    {
+     "text": "mavzumiz:",
+     "start": 2.36,
+     "end": 3.12
+    },
+    {
+     "text": "Takt",
+     "start": 3.52,
+     "end": 3.84
+    },
+    {
+     "text": "Time,",
+     "start": 3.92,
+     "end": 4.4
+    },
+    {
+     "text": "Uptime",
+     "start": 4.56,
+     "end": 5.12
+    },
+    {
+     "text": "va",
+     "start": 5.36,
+     "end": 5.52
+    },
+    {
+     "text": "Actual",
+     "start": 5.68,
+     "end": 6.16
+    },
+    {
+     "text": "Takt",
+     "start": 6.24,
+     "end": 6.48
+    },
+    {
+     "text": "Time.",
+     "start": 6.56,
+     "end": 7.12
+    }
+   ]
+  },
+  {
+   "take": 4,
+   "similarity": 0.9871794871794872,
+   "problems": [
+    {
+     "expected": "mavzumiz",
+     "heard": "mavzuimiz"
+    }
+   ],
+   "words": [
+    {
+     "text": "Assalomu",
+     "start": 0,
+     "end": 0.52
+    },
+    {
+     "text": "alaykum,",
+     "start": 0.56,
+     "end": 1.04
+    },
+    {
+     "text": "hammaga!",
+     "start": 1.12,
+     "end": 1.92
+    },
+    {
+     "text": "Bugungi",
+     "start": 2,
+     "end": 2.32
+    },
+    {
+     "text": "mavzumiz:",
+     "start": 2.36,
+     "end": 3.36
+    },
+    {
+     "text": "Takt",
+     "start": 3.4,
+     "end": 3.68
+    },
+    {
+     "text": "Time,",
+     "start": 3.76,
+     "end": 4.32
+    },
+    {
+     "text": "Uptime",
+     "start": 4.4,
+     "end": 4.96
+    },
+    {
+     "text": "va",
+     "start": 5.12,
+     "end": 5.36
+    },
+    {
+     "text": "Actual",
+     "start": 5.52,
+     "end": 5.92
+    },
+    {
+     "text": "Takt",
+     "start": 6,
+     "end": 6.24
+    },
+    {
+     "text": "Time.",
+     "start": 6.32,
+     "end": 6.88
+    }
+   ]
+  }
+ ]
+}
