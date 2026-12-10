@@ -348,7 +348,7 @@ function sceneD(t) {
   const bx = 380, bw = 1440, by = 196;
   if (t > 45.5) {
     withLand(land(t, 45.63), 200, 240, () => pieces([['460', LIME, 92], [' daq', WHITE, 44, 500]], 80, 272, 'left'));
-    txt('HAQIQIY ISH VAQTI', bx, by - 14, 18, { f: 'Mono', w: 700, c: GREY, al: 'left', ls: 3, a: seg(t, 45.6, 45.9) });
+    txt('SOF ISH VAQTI', bx, by - 14, 18, { f: 'Mono', w: 700, c: GREY, al: 'left', ls: 3, a: seg(t, 45.6, 45.9) });
     const g = eio(seg(t, 45.63, 46.3));
     s.strokeStyle = '#4a4f56'; s.lineWidth = 2; s.strokeRect(bx, by, bw * g, 76);
     // shift progress (clock runs faster than real time)
@@ -563,7 +563,7 @@ const SUBS = [
   [35.18, 37.55, 'Endi Uptime nima ekanini koʻraylik.', 'Uptime', 35.71],
   [37.62, 40.62, 'Uptime liniya ish vaqtining necha foizida', 'necha foizida', 39.74],
   [40.70, 43.00, 'haqiqatan ishlaganini koʻrsatadi.', 'haqiqatan ishlaganini', 40.70],
-  [43.41, 47.55, 'Masalan, haqiqiy ish vaqti 460 daqiqa.', '460 daqiqa', 45.63],
+  [43.41, 47.55, 'Masalan, sof ish vaqti 460 daqiqa.', '460 daqiqa', 45.63],
   [47.63, 50.52, 'Smena davomida operator xatosi sababli', 'operator xatosi', 48.75],
   [50.59, 53.40, 'liniya 12 daqiqa toʻxtab qoldi.', '12 daqiqa', 51.15],
   [55.67, 59.70, 'Uptime formulasi: ish vaqtidan toʻxtash vaqti ayriladi,', 'toʻxtash vaqti', 57.91],

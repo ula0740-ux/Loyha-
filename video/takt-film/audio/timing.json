@@ -445,102 +445,102 @@
   ]
  },
  "s5": {
-  "duration": 9.952653,
+  "duration": 9.874286,
   "words": [
    {
     "text": "Masalan,",
     "start": 0,
-    "end": 0.8
+    "end": 0.88
    },
    {
-    "text": "haqiqiy",
-    "start": 0.88,
-    "end": 1.44
+    "text": "sof",
+    "start": 0.96,
+    "end": 1.28
    },
    {
     "text": "ish",
-    "start": 1.56,
-    "end": 1.68
+    "start": 1.4,
+    "end": 1.52
    },
    {
     "text": "vaqti",
-    "start": 1.76,
-    "end": 2.16
+    "start": 1.6,
+    "end": 2
    },
    {
     "text": "toʻrt",
-    "start": 2.24,
-    "end": 2.48
+    "start": 2.16,
+    "end": 2.4
    },
    {
     "text": "yuz",
-    "start": 2.56,
-    "end": 2.72
+    "start": 2.44,
+    "end": 2.64
    },
    {
     "text": "oltmish",
-    "start": 2.8,
-    "end": 3.12
+    "start": 2.72,
+    "end": 3.04
    },
    {
     "text": "daqiqa.",
-    "start": 3.2,
-    "end": 4.2
+    "start": 3.12,
+    "end": 4.08
    },
    {
     "text": "Smena",
-    "start": 4.24,
-    "end": 4.56
+    "start": 4.16,
+    "end": 4.48
    },
    {
     "text": "davomida",
-    "start": 4.64,
-    "end": 5.28
+    "start": 4.52,
+    "end": 5.2
    },
    {
     "text": "operator",
-    "start": 5.36,
-    "end": 5.84
+    "start": 5.28,
+    "end": 5.76
    },
    {
     "text": "khatosi",
-    "start": 5.92,
-    "end": 6.32
+    "start": 5.8,
+    "end": 6.24
    },
    {
     "text": "sababli",
-    "start": 6.36,
-    "end": 7.12
+    "start": 6.28,
+    "end": 6.88
    },
    {
     "text": "liniya",
-    "start": 7.2,
-    "end": 7.68
+    "start": 7.04,
+    "end": 7.52
    },
    {
     "text": "oʻn",
+    "start": 7.6,
+    "end": 7.72
+   },
+   {
+    "text": "ikki",
     "start": 7.76,
     "end": 7.92
    },
    {
-    "text": "ikki",
-    "start": 8,
-    "end": 8.08
-   },
-   {
     "text": "daqiqa",
-    "start": 8.16,
-    "end": 8.56
+    "start": 8,
+    "end": 8.4
    },
    {
     "text": "toʻkhtab",
-    "start": 8.64,
-    "end": 9.04
+    "start": 8.48,
+    "end": 8.88
    },
    {
     "text": "qoldi.",
-    "start": 9.08,
-    "end": 10
+    "start": 8.92,
+    "end": 9.84
    }
   ]
  },
