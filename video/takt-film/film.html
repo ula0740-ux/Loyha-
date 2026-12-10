@@ -1,0 +1,627 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Takt Time film</title>
+<style>
+@font-face{font-family:'Osw';src:url('fonts/Oswald.ttf');font-weight:200 700;font-display:block}
+@font-face{font-family:'Int';src:url('fonts/Inter.ttf');font-weight:100 900;font-display:block}
+@font-face{font-family:'Mono';src:url('fonts/Mono.ttf');font-weight:100 800;font-display:block}
+html,body{margin:0;background:#000;overflow:hidden}
+canvas{position:absolute;left:0;top:0}
+</style></head><body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+'use strict';
+const LIME = '#c8ff2e', MAG = '#ff2d8a', WHITE = '#f4f4f1', GREY = '#8a8f96', LINE = '#3a3e44', BG = '#121316', CH = '#16171a';
+const W = 1920, H = 1080, END = 129;
+const s = document.getElementById('c').getContext('2d');
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, p) => a + (b - a) * p;
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const eo = p => 1 - Math.pow(1 - p, 3);
+const eo5 = p => 1 - Math.pow(1 - p, 5);
+const eio = p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+const spring = (t, w = 16, z = .6) => t <= 0 ? 0 : 1 - Math.exp(-z * w * t) * (Math.cos(w * Math.sqrt(1 - z * z) * t) + z / Math.sqrt(1 - z * z) * Math.sin(w * Math.sqrt(1 - z * z) * t));
+const out = (t, t1, d = .3) => 1 - seg(t, t1, t1 + d);
+function rnd(x) { return () => { x = (x * 16807) % 2147483647; return x / 2147483647; }; }
+function land(t, t0) { const d = t - t0; if (d < 0) return null; const p = clamp(d / .28); return { a: clamp(d / .07), s: 1 + .4 * (1 - eo5(p)), dy: -24 * (1 - eo5(p)) }; }
+function font(sz, w = 700, f = 'Osw') { return `${w} ${sz}px ${f}`; }
+function txt(str, x, y, sz, o = {}) {
+  s.save(); s.font = font(sz, o.w ?? 700, o.f ?? 'Osw'); s.fillStyle = o.c ?? WHITE; s.textAlign = o.al ?? 'center'; s.textBaseline = 'alphabetic';
+  if (o.ls) s.letterSpacing = o.ls + 'px'; s.globalAlpha *= o.a ?? 1; s.fillText(str, x, y); s.restore();
+}
+function tw(str, sz, w = 700, f = 'Osw') { s.save(); s.font = font(sz, w, f); const m = s.measureText(str).width; s.restore(); return m; }
+function pieces(arr, x, y, al = 'center', a = 1, measureOnly = false) {
+  const ws = arr.map(p => tw(p[0], p[2], p[3] ?? 700)); const total = ws.reduce((q, v) => q + v, 0);
+  let cx = al === 'center' ? x - total / 2 : al === 'right' ? x - total : x; const xs = [];
+  arr.forEach((p, i) => { xs.push(cx); if (!measureOnly) txt(p[0], cx, y, p[2], { c: p[1], al: 'left', w: p[3] ?? 700, a }); cx += ws[i]; });
+  return { xs, ws, total, x0: xs[0] };
+}
+// pieces that land one at a time: times[i]
+function landPieces(t, arr, times, x, y, al = 'center') {
+  const r = pieces(arr, x, y, al, 1, true);
+  arr.forEach((p, i) => withLand(land(t, times[i]), r.xs[i] + r.ws[i] / 2, y - p[2] * .35, () => txt(p[0], r.xs[i], y, p[2], { c: p[1], w: p[3] ?? 700, al: 'left' })));
+  return r;
+}
+function withLand(L, cx, cy, fn, extraA = 1) { if (!L) return; s.save(); s.globalAlpha *= L.a * extraA; s.translate(cx, cy + L.dy); s.scale(L.s, L.s); s.translate(-cx, -cy); fn(); s.restore(); }
+function rrect(x, y, w, h, r) { s.beginPath(); s.roundRect(x, y, w, h, r); }
+function poly(pts) { s.beginPath(); pts.forEach((p, i) => i ? s.lineTo(p[0], p[1]) : s.moveTo(p[0], p[1])); s.closePath(); }
+function panel(x, y, w, h, o = {}) {
+  s.save(); s.globalAlpha *= o.a ?? 1; rrect(x, y, w, h, o.r ?? 14); s.fillStyle = o.fill ?? 'rgba(255,255,255,.03)'; s.fill();
+  s.lineWidth = o.lw ?? 2; s.strokeStyle = o.c ?? LINE; s.stroke();
+  s.strokeStyle = o.tick ?? 'rgba(200,255,46,.6)'; s.lineWidth = 2; const k = 16;
+  [[x, y, 1, 1], [x + w, y, -1, 1], [x + w, y + h, -1, -1], [x, y + h, 1, -1]].forEach(([px, py, sx, sy]) => { s.beginPath(); s.moveTo(px + sx * k, py); s.lineTo(px, py); s.lineTo(px, py + sy * k); s.stroke(); });
+  s.restore();
+}
+function panelBuild(t, t0, x, y, w, h, o = {}) {
+  const p = eio(seg(t, t0, t0 + (o.d ?? .35))); if (p <= 0) return 0;
+  if (p >= 1) { panel(x, y, w, h, o); return 1; }
+  s.save(); s.globalAlpha *= o.a ?? 1; const per = 2 * (w + h); s.setLineDash([per * p, per]);
+  rrect(x, y, w, h, o.r ?? 14); s.lineWidth = o.lw ?? 2; s.strokeStyle = o.c ?? LINE; s.stroke(); s.restore(); return p;
+}
+function bracket(x0, x1, y, col, a = 1, down = true, lw = 4) {
+  if (x1 - x0 < 2) return; s.save(); s.globalAlpha *= a; s.strokeStyle = col; s.lineWidth = lw; const d = down ? 18 : -18;
+  s.beginPath(); s.moveTo(x0, y + d); s.lineTo(x0, y); s.lineTo(x1, y); s.lineTo(x1, y + d); s.stroke(); s.restore();
+}
+function fracBar(cx, y, w, p, col = WHITE) { s.fillStyle = col; s.fillRect(cx - w / 2 * p, y - 3, w * p, 6); }
+
+// ---------- factory pieces ----------
+function car(x, y, w, col = WHITE, a = 1) { // rear-bottom at (x,y), facing right
+  s.save(); s.globalAlpha *= a; s.translate(x, y); s.scale(w / 100, w / 100);
+  s.beginPath(); s.moveTo(2, -8); s.lineTo(2, -18); s.quadraticCurveTo(4, -24, 14, -25); s.lineTo(28, -27); s.quadraticCurveTo(38, -40, 54, -40); s.lineTo(66, -40); s.quadraticCurveTo(76, -39, 84, -28); s.lineTo(94, -25); s.quadraticCurveTo(99, -23, 99, -16); s.lineTo(99, -8); s.closePath();
+  s.fillStyle = col; s.fill();
+  s.fillStyle = CH; s.beginPath(); s.moveTo(33, -28); s.quadraticCurveTo(41, -37, 53, -37); s.lineTo(58, -37); s.lineTo(58, -28); s.closePath(); s.fill();
+  s.beginPath(); s.moveTo(61, -37); s.lineTo(66, -37); s.quadraticCurveTo(73, -36, 79, -28); s.lineTo(61, -28); s.closePath(); s.fill();
+  s.fillStyle = 'rgba(0,0,0,.12)'; s.fillRect(4, -16, 94, 2);
+  [24, 78].forEach(cx => { s.fillStyle = CH; s.beginPath(); s.arc(cx, -8, 9.5, 0, 7); s.fill(); s.fillStyle = '#b9bcc0'; s.beginPath(); s.arc(cx, -8, 6, 0, 7); s.fill(); s.fillStyle = CH; s.beginPath(); s.arc(cx, -8, 2.4, 0, 7); s.fill(); });
+  s.restore();
+}
+// front-facing operator behind the belt. work: 0..1 amplitude, ph: phase, look: head turn (-1..1), err: error pose 0..1
+function worker(x, y, sc, t, o = {}) {
+  const work = o.work ?? 1, ph = o.ph ?? 0, err = o.err ?? 0, hi = o.hi ?? 0;
+  s.save(); s.translate(x, y); s.scale(sc, sc);
+  if (hi > 0) { s.save(); s.globalAlpha *= hi; s.strokeStyle = o.hiCol ?? LIME; s.lineWidth = 4; s.setLineDash([10, 8]); s.lineDashOffset = -t * 40; s.beginPath(); s.arc(0, -150, 120, 0, 7); s.stroke(); s.restore(); }
+  const sw = Math.sin(t * 7 + ph) * work;
+  // torso
+  s.fillStyle = '#2c3646'; rrect(-46, -170, 92, 170, 26); s.fill();
+  s.fillStyle = LIME; s.fillRect(-46, -110, 92, 10); s.fillRect(-46, -84, 92, 6);
+  s.fillStyle = '#232b38'; s.fillRect(-4, -170, 8, 170);
+  // arms (shoulder at +-46,-150)
+  const arm = (side, a1, a2, tool) => {
+    s.save(); s.translate(side * 44, -150); s.rotate(a1);
+    s.fillStyle = '#2c3646'; rrect(-11, 0, 22, 64, 11); s.fill();
+    s.translate(0, 60); s.rotate(a2); s.fillStyle = '#2c3646'; rrect(-10, 0, 20, 56, 10); s.fill();
+    s.fillStyle = '#d9a77c'; s.beginPath(); s.arc(0, 60, 11, 0, 7); s.fill();
+    if (tool) { s.save(); s.translate(0, 64); s.rotate(.4 + sw * .4); s.fillStyle = '#b9bcc0'; s.fillRect(-4, 0, 8, 46); s.beginPath(); s.arc(0, 50, 11, 0, 7); s.fill(); s.fillStyle = '#2c3646'; s.beginPath(); s.arc(0, 54, 5, 0, 7); s.fill(); s.restore(); }
+    s.restore();
+  };
+  const reach = -0.35 + sw * .35;
+  arm(-1, .25 - reach * .6 + err * .9, -.6 + sw * .3 - err * 1.2, false);
+  arm(1, -.25 + reach + err * -1.1, .55 - sw * .45 + err * 1.4, !o.noTool);
+  // head
+  const look = o.look ?? 0;
+  s.save(); s.translate(look * 6, -205 + Math.abs(sw) * 2);
+  s.fillStyle = '#d9a77c'; s.beginPath(); s.arc(0, 0, 30, 0, 7); s.fill();
+  s.fillStyle = '#1b1c1f'; s.beginPath(); s.arc(-10 + look * 8, 4, 3.5, 0, 7); s.arc(10 + look * 8, 4, 3.5, 0, 7); s.fill();
+  if (err > .5) { s.strokeStyle = '#1b1c1f'; s.lineWidth = 3; s.beginPath(); s.arc(look * 8, 20, 7, 0, 7); s.stroke(); }
+  // helmet
+  s.fillStyle = LIME; s.beginPath(); s.arc(0, -6, 33, Math.PI, 0); s.closePath(); s.fill(); s.fillRect(-40, -8, 80, 7);
+  s.fillStyle = 'rgba(0,0,0,.15)'; s.fillRect(-3, -38, 6, 30);
+  s.restore();
+  s.restore();
+}
+const LY = 800; // belt top
+function belt(t, x0, x1, dist, a = 1) {
+  s.save(); s.globalAlpha *= a;
+  s.fillStyle = '#24262b'; s.fillRect(x0, LY, x1 - x0, 46);
+  s.fillStyle = '#d8d8d4'; s.fillRect(x0, LY, x1 - x0, 4);
+  s.fillStyle = '#3a3d43'; const off = dist % 60;
+  for (let x = x0 + off; x < x1; x += 60) s.fillRect(x, LY + 10, 30, 6);
+  s.fillStyle = '#4a4e55'; for (let x = x0 + 30; x < x1; x += 120) { s.fillRect(x, LY + 46, 14, 60); }
+  s.restore();
+}
+function andon(x, state, t, a = 1) { // state 0 green, 1 stopped (magenta blink)
+  s.save(); s.globalAlpha *= a;
+  s.fillStyle = '#3a3d43'; s.fillRect(x - 4, 470, 8, LY - 470);
+  const blink = state > 0 ? (Math.sin(t * 14) > 0 ? 1 : .25) : 0;
+  [[MAG, 0, blink * state], ['#ffb02e', 1, 0], [LIME, 2, 1 - state]].forEach(([col, i, on]) => {
+    s.fillStyle = '#1d1f23'; rrect(x - 26, 360 + i * 38, 52, 36, 6); s.fill();
+    s.fillStyle = col; s.globalAlpha = a * (.18 + .82 * on); rrect(x - 22, 364 + i * 38, 44, 28, 5); s.fill(); s.globalAlpha = a;
+    if (on > .5) { const g = s.createRadialGradient(x, 378 + i * 38, 5, x, 378 + i * 38, 120); g.addColorStop(0, col + '55'); g.addColorStop(1, col + '00'); s.fillStyle = g; s.fillRect(x - 120, 260 + i * 38, 240, 240); }
+  });
+  txt('ANDON', x, 345, 16, { f: 'Mono', w: 700, c: GREY, ls: 3 });
+  s.restore();
+}
+function marker(x, a = 1, lbl = 'CHIQISH') {
+  s.save(); s.globalAlpha *= a; s.strokeStyle = LIME; s.lineWidth = 4; s.setLineDash([14, 9]);
+  s.beginPath(); s.moveTo(x, 655); s.lineTo(x, LY + 60); s.stroke(); s.setLineDash([]);
+  s.fillStyle = LIME; poly([[x - 14, 645], [x + 14, 645], [x, 663]]); s.fill();
+  txt(lbl, x, 632, 22, { f: 'Mono', w: 700, c: LIME, ls: 4 });
+  s.restore();
+}
+// distance the line has travelled, integrated from a speed profile v(t)
+function travelled(t, t0, v) { let d = 0; const dt = 1 / 120; for (let u = t0; u < t; u += dt) d += v(Math.min(u + dt / 2, t)) * Math.min(dt, t - u); return d; }
+
+// ---------- chrome, camera, wipes ----------
+const SECTIONS = [[0, '01', 'SAVOL'], [9.8, '02', 'TAKT TIME'], [34.8, '03', 'UPTIME'], [55.4, '04', 'UPTIME FORMULASI'], [77.2, '05', 'ACTUAL TAKT TIME'], [108.6, '06', 'XULOSA']];
+function background(t) {
+  s.fillStyle = BG; s.fillRect(0, 0, W, H);
+  s.fillStyle = 'rgba(255,255,255,.035)'; const off = (t * 6) % 48;
+  for (let x = -48 + off; x < W; x += 48) for (let y = 24; y < H; y += 48) s.fillRect(x, y, 2, 2);
+}
+function chrome(t) {
+  txt('ADM JIZZAKH  ·  ISHLAB CHIQARISH RITMI', 60, 58, 18, { f: 'Mono', w: 600, c: '#70757c', al: 'left' });
+  let cur = SECTIONS[0]; for (const q of SECTIONS) if (t >= q[0]) cur = q;
+  txt(cur[1] + '  /  ' + cur[2], W - 60, 58, 18, { f: 'Mono', w: 700, c: LIME, al: 'right' });
+  s.fillStyle = '#26292e'; s.fillRect(60, 74, W - 120, 2); s.fillStyle = LIME; s.fillRect(60, 74, (W - 120) * clamp(t / END), 2);
+}
+const CAMK = [ // [t, cx, cy, z, dur]
+  [0, 960, 540, 1, .1], [9.6, 960, 540, 1.05, 9.4], [9.85, 960, 540, 1, .1],
+  [25.27, 960, 540, 1.03, .7], [27.7, 960, 540, 1, .6],
+  [43.3, 960, 540, 1, .1], [50.6, 960, 560, 1.03, .5], [54.0, 960, 540, 1, .8],
+  [72.03, 1060, 560, 1.04, .6], [76.6, 960, 540, 1, .5],
+  [98.37, 960, 540, 1.03, .6], [100.6, 960, 540, 1, .4],
+  [123.5, 960, 560, 1.06, 5.5],
+];
+function camAt(t) {
+  let c = { cx: 960, cy: 540, z: 1 };
+  for (let i = 1; i < CAMK.length; i++) {
+    const [t1, cx, cy, z, d] = CAMK[i], p = CAMK[i - 1];
+    const pc = { cx: p[1], cy: p[2], z: p[3] };
+    if (t < t1 - d) { c = i === 1 ? pc : c; break; }
+    const k = eio(seg(t, t1 - d, t1));
+    c = { cx: lerp(pc.cx, cx, k), cy: lerp(pc.cy, cy, k), z: lerp(pc.z, z, k) };
+    if (t < t1) break;
+  }
+  return c;
+}
+const WIPES = [9.55, 34.55, 55.15, 76.95, 108.35];
+function wipe(t) {
+  for (const w0 of WIPES) {
+    const p = seg(t, w0, w0 + .55); if (p <= 0 || p >= 1) continue;
+    const x = lerp(-700, W + 300, eio(p));
+    s.fillStyle = LIME; poly([[x, 0], [x + 420, 0], [x + 120, H], [x - 300, H]]); s.fill();
+    s.fillStyle = BG; poly([[x + 440, 0], [x + 470, 0], [x + 170, H], [x + 140, H]]); s.fill();
+  }
+}
+function flash(t, t0, d = .35) { const k = t >= t0 ? Math.max(0, 1 - (t - t0) / d) : 0; if (k > 0) { s.fillStyle = LIME; s.globalAlpha = k * .9; s.fillRect(0, 0, W, H); s.globalAlpha = 1; } }
+function cursorShape(x, y, click) {
+  s.save(); s.translate(x, y);
+  if (click > 0 && click < 1) { s.strokeStyle = LIME; s.globalAlpha = 1 - click; s.lineWidth = 3; s.beginPath(); s.arc(0, 0, 10 + 50 * eo(click), 0, 7); s.stroke(); s.globalAlpha = 1; }
+  const k = click > 0 && click < .25 ? .86 : 1; s.scale(1.6 * k, 1.6 * k);
+  s.beginPath(); s.moveTo(0, 0); s.lineTo(0, 30); s.lineTo(8, 23); s.lineTo(13, 34); s.lineTo(18, 32); s.lineTo(13, 21); s.lineTo(23, 21); s.closePath();
+  s.fillStyle = LIME; s.fill(); s.strokeStyle = '#0b0c0d'; s.lineWidth = 2; s.stroke(); s.restore();
+}
+function cursorPath(t, keys, vis) {
+  let a = 0; for (const [x0, x1] of vis) a = Math.max(a, Math.min(seg(t, x0, x0 + .15), 1 - seg(t, x1 - .2, x1))); if (a <= 0) return;
+  let x = keys[0][1], y = keys[0][2], click = -1;
+  for (let i = 1; i < keys.length; i++) {
+    const k = keys[i], p = keys[i - 1], t0 = Math.max(k[0] - .5, p[0]);
+    if (t >= k[0]) { x = k[1]; y = k[2]; if (k[3]) { const c = (t - k[0]) / .45; if (c < 1) click = c; } }
+    else if (t >= t0) { const q = eio(seg(t, t0, k[0])); x = lerp(p[1], k[1], q); y = lerp(p[2], k[2], q) - Math.sin(q * Math.PI) * 40; break; }
+    else break;
+  }
+  s.save(); s.globalAlpha *= a; cursorShape(x, y, click); s.restore();
+}
+
+// ---------- scene A: the puzzle ----------
+let qPos = [0, 0];
+function sceneA(t) {
+  if (t > 9.8) return;
+  if (t < 3.55) {
+    const m = eio(seg(t, 3.0, 3.45)); const cx = lerp(960, 300, m), cy = lerp(470, 155, m), sc = lerp(1, .22, m);
+    s.save(); s.globalAlpha *= 1 - seg(t, 3.3, 3.5); s.translate(cx, cy); s.scale(sc, sc); s.translate(-960, -470);
+    const r = pieces([['40', LIME, 360], [' TA', WHITE, 360]], 960, 520, 'center', 1, true);
+    withLand(land(t, 1.54), 960, 400, () => txt('40', r.xs[0], 520, 360, { c: LIME, al: 'left' }));
+    withLand(land(t, 1.78), 960, 400, () => txt(' TA', r.xs[1], 520, 360, { al: 'left' }));
+    withLand(land(t, 2.02), 960, 650, () => txt('AVTOMOBIL', 960, 700, 150, { ls: 16 }));
+    s.restore();
+  }
+  const pr = seg(t, 3.35, 3.7);
+  if (pr > 0) {
+    s.save(); s.beginPath(); s.rect(60, 100, 520, 14 + 130 * Math.floor(pr * 7) / 7); s.clip();
+    panel(80, 108, 470, 110, { c: LIME, fill: 'rgba(200,255,46,.06)' });
+    txt('BUYURTMA', 104, 140, 17, { f: 'Mono', w: 700, c: LIME, al: 'left', ls: 3 });
+    pieces([['40 TA', LIME, 52], [' AVTOMOBIL', WHITE, 52]], 104, 198, 'left');
+    s.restore();
+  }
+  if (t >= 5.2) {
+    const m = eio(seg(t, 6.95, 7.3)); const cx = lerp(960, 560, m), sc = lerp(1, .62, m);
+    s.save(); s.translate(cx, 520); s.scale(sc, sc); s.translate(-960, -520); s.globalAlpha *= lerp(1, .7, m);
+    withLand(land(t, 5.22), 960, 450, () => txt('690', 960, 610, 420));
+    withLand(land(t, 6.34), 960, 730, () => txt('SONIYA', 960, 770, 120, { ls: 14, c: '#d8d8d4' }));
+    s.restore();
+  }
+  if (t >= 7.3) {
+    s.save(); s.globalAlpha *= seg(t, 7.2, 7.4); s.strokeStyle = 'rgba(200,255,46,.35)'; s.lineWidth = 2; s.beginPath(); s.moveTo(910, 300); s.lineTo(910, 800); s.stroke(); s.restore();
+    withLand(land(t, 7.38), 1360, 450, () => txt('672', 1360, 615, 400, { c: LIME }));
+    const r = pieces([['SONIYA', WHITE, 120], ['?', LIME, 120]], 1360, 760, 'center', 1, true);
+    withLand(land(t, 8.51), 1360, 720, () => { txt('SONIYA', r.xs[0], 760, 120, { al: 'left' }); txt('?', r.xs[1], 760, 120, { c: LIME, al: 'left' }); });
+    qPos = [r.xs[1] + r.ws[1] / 2 + 4, 792];
+    const u = eo(seg(t, 8.95, 9.25)); if (u > 0) { s.fillStyle = LIME; s.fillRect(r.xs[1] - 8, 784, (r.ws[1] + 16) * u, 10); }
+  }
+  cursorPath(t, [[8.2, 1800, 980, 0], [8.95, qPos[0], qPos[1], 1]], [[8.2, 9.75]]);
+}
+
+// ---------- scene B/C: Takt Time ----------
+const CA = [300, 470, 560, 150], CB = [1060, 470, 560, 150];
+function sceneB(t) {
+  if (t < 9.8 || t > 34.8) return;
+  const top = eio(seg(t, 14.3, 14.75));            // title moves up for the formula
+  const F = 1 - seg(t, 27.6, 27.95);                // formula area fades for the line
+  // title
+  s.save(); s.globalAlpha *= lerp(1, F * .999 + (1 - F) * 1, 1);
+  const ty = lerp(330, 170, top), tsz = lerp(170, 92, top);
+  withLand(land(t, 9.94), 960, ty - 60, () => txt('Takt Time', 960, ty, tsz));
+  s.restore();
+  if (t < 14.75) {
+    const a = 1 - top;
+    withLand(land(t, 10.72), 960, 410, () => pieces([['Xaridor talabiga mos ishlab chiqarish ', '#d0d0cc', 58, 500], ['ritmi', t > 13.0 ? LIME : '#d0d0cc', 58, 600]], 960, 430), a);
+    // a metronome pulse under the title: rhythm
+    if (t > 12.0) { const ph = ((t - 12.0) % 1.0); s.save(); s.globalAlpha *= a * seg(t, 12.0, 12.3); for (let i = 0; i < 9; i++) { const on = i === Math.floor(((t - 12) * 4) % 9); s.fillStyle = on ? LIME : '#33363c'; rrect(700 + i * 60, 520, 40, 40 * (on ? 1.4 : 1), 6); s.fill(); } s.restore(); }
+  }
+  s.save(); s.globalAlpha *= F;
+  // symbolic formula
+  if (t > 14.7) {
+    landPieces(t, [['Takt Time', LIME, 66], [' =  (', GREY, 66, 500], ['Sof reja vaqti', WHITE, 66, 500], ['  ×  60', WHITE, 66, 500], [')  ÷  ', GREY, 66, 500], ['Xaridor talabi', WHITE, 66, 500]],
+      [14.76, 14.9, 15.76, 17.04, 18.96, 18.96], 960, 330);
+  }
+  // cards + cursor drag
+  [[CA, 21.05, -1, 'SOF REJA VAQTI', '460', ' daqiqa'], [CB, 21.35, 1, 'XARIDOR TALABI', '40', ' ta avtomobil']].forEach(([R, t0, dir, lb, v, u]) => {
+    if (t < t0) return; const p = spring(t - t0, 15, .7);
+    s.save(); s.globalAlpha *= seg(t, t0, t0 + .12); s.translate(dir * 300 * (1 - p), 0);
+    panelBuild(t, t0, R[0], R[1], R[2], R[3], { c: '#4a4f56', d: .3 });
+    txt(lb, R[0] + 28, R[1] + 40, 18, { f: 'Mono', w: 700, c: GREY, al: 'left', ls: 3 });
+    pieces([[v, LIME, 80], [u, WHITE, 54, 500]], R[0] + 28, R[1] + 122, 'left');
+    s.restore();
+  });
+  // numeric fraction
+  const FX = 700, NUMY = 760, BARY = 790, DENY = 890;
+  if (t > 21.6) {
+    const bp = eio(seg(t, 21.6, 21.95));
+    fracBar(FX, BARY, 420, bp);
+    const num = pieces([['460', WHITE, 104], ['  ×  60', WHITE, 104]], FX, NUMY, 'center', 1, true);
+    const dw = tw('40', 104);
+    const slot = (x, y, w, t1) => { if (t < t1) { s.save(); s.globalAlpha *= bp; s.setLineDash([10, 8]); s.strokeStyle = 'rgba(200,255,46,.6)'; s.lineWidth = 2; rrect(x - 10, y - 90, w + 20, 102, 10); s.stroke(); s.restore(); } };
+    slot(num.xs[0], NUMY, num.ws[0], 22.5); slot(FX - dw / 2, DENY, dw, 24.4);
+    withLand(land(t, 22.71), num.xs[1] + num.ws[1] / 2, NUMY - 40, () => txt('  ×  60', num.xs[1], NUMY, 104, { al: 'left' }));
+    const fly = (t0, t1, from, to, str) => { if (t < t0) return; const p = eio(seg(t, t0, t1)); txt(str, lerp(from[0], to[0], p), lerp(from[1], to[1], p) - Math.sin(p * Math.PI) * 70, lerp(80, 104, p), { al: 'left', c: p < 1 ? LIME : WHITE }); };
+    fly(22.1, 22.5, [CA[0] + 28, CA[1] + 122], [num.xs[0], NUMY], '460');
+    fly(24.05, 24.4, [CB[0] + 28, CB[1] + 122], [FX - dw / 2, DENY], '40');
+    withLand(land(t, 25.27), 1250, 760, () => {
+      txt('=', 1000, 830, 120, { c: GREY, w: 500 });
+      txt('690', 1080, 880, 260, { c: LIME, al: 'left' });
+    });
+    withLand(land(t, 26.59), 1560, 820, () => txt('soniya', 1080 + tw('690', 260) + 26, 880, 70, { w: 500, al: 'left' }));
+  }
+  s.restore();
+  cursorPath(t, [[21.5, 960, 1000, 0], [22.03, CA[0] + 90, CA[1] + 95, 1], [22.6, 640, 700, 0], [24.0, CB[0] + 90, CB[1] + 95, 1], [24.5, 900, 980, 0]], [[21.5, 24.9]]);
+  // assembly line with operators
+  if (t > 27.75) {
+    const a = seg(t, 27.8, 28.2);
+    s.save(); s.globalAlpha *= a;
+    // summary chip
+    panel(1440, 120, 420, 100, { c: 'rgba(200,255,46,.6)', fill: 'rgba(200,255,46,.05)' });
+    pieces([['Takt Time', WHITE, 44, 500], ['  =  ', GREY, 44, 500], ['690 s', LIME, 52]], 1650, 188);
+    const V = 260, G = 520, T1 = 29.35, MX = 1100;
+    const v = u => u < 31.55 ? V : V * Math.exp(-(u - 31.55) / .35);
+    const d = travelled(t, 27.8, v), d1 = travelled(T1, 27.8, v);
+    const f0 = MX + d - d1;
+    const work = v(t) / V;
+    [300, 620, 940].forEach((x, i) => worker(x, LY + 6, .95, t, { ph: i * 1.7, work }));
+    andon(1760, 0, t);
+    for (let k = -1; k < 5; k++) { const f = f0 - k * G; if (f > -50 && f - 270 < W + 50) car(f - 270, LY, 270, k === 0 || k === 1 ? WHITE : '#c9cbce'); }
+    belt(t, 0, W, d);
+    marker(MX, seg(t, 28.0, 28.3));
+    if (t > T1) {
+      const f1 = f0 - G;
+      bracket(Math.max(MX, f1), f0, 672, LIME, 1, true);
+      withLand(land(t, 29.67), 960, 470, () => pieces([['11', LIME, 104], [' daqiqa ', WHITE, 104, 500], ['30', LIME, 104], [' soniya', WHITE, 104, 500]], 960, 500));
+      txt('har bir avtomobil orasidagi vaqt', 960, 556, 30, { f: 'Mono', w: 600, c: GREY, a: seg(t, 30.2, 30.5) });
+    }
+    s.restore();
+  }
+}
+
+// ---------- scene D/E: Uptime + the operator error ----------
+function sceneD(t) {
+  if (t < 34.8 || t > 55.4) return;
+  const up = eio(seg(t, 43.2, 43.7));
+  if (t < 43.7) {
+    s.save(); s.globalAlpha *= 1 - up;
+    withLand(land(t, 35.71), 960, 270, () => txt('Uptime', 960, 340, 190));
+    withLand(land(t, 37.62), 960, 420, () => pieces([['Liniya ish vaqtining necha foizida ', '#d0d0cc', 56, 500], ['haqiqatan ishlagani', t > 40.7 ? LIME : '#d0d0cc', 56, 600]], 960, 440));
+    // bar: worked share of the working time
+    if (t > 38.4) {
+      const bx = 360, bw = 1200, by = 560;
+      s.strokeStyle = '#4a4f56'; s.lineWidth = 2; s.strokeRect(bx, by, bw * eio(seg(t, 38.4, 38.9)), 80);
+      txt('ISH VAQTI', bx, by - 16, 18, { f: 'Mono', w: 700, c: GREY, al: 'left', ls: 3, a: seg(t, 38.6, 38.9) });
+      const f = eio(seg(t, 39.0, 41.6)) * .93;
+      s.fillStyle = LIME; s.fillRect(bx + 4, by + 4, (bw - 8) * f, 72);
+      if (t > 41.6) { s.fillStyle = MAG; s.globalAlpha *= seg(t, 41.6, 41.8); s.fillRect(bx + 4 + (bw - 8) * .93, by + 4, (bw - 8) * .07 - 4, 72); s.globalAlpha = 1; }
+      withLand(land(t, 41.7), 960, 700, () => pieces([['ishladi', LIME, 54, 600], ['   +   ', GREY, 54, 500], ['toʻxtadi', MAG, 54, 600], ['   →   ', GREY, 54, 500], ['Uptime  ?%', WHITE, 54, 700]], 960, 730));
+    }
+    s.restore();
+  }
+  if (t < 43.2) return;
+  s.save(); s.globalAlpha *= seg(t, 43.4, 43.7);
+  txt('MISOL', 80, 150, 22, { f: 'Mono', w: 700, c: LIME, al: 'left', ls: 6 });
+  // working time bar at the top
+  const bx = 380, bw = 1440, by = 196;
+  if (t > 45.5) {
+    withLand(land(t, 45.63), 200, 240, () => pieces([['460', LIME, 92], [' daq', WHITE, 44, 500]], 80, 272, 'left'));
+    txt('SOF ISH VAQTI', bx, by - 14, 18, { f: 'Mono', w: 700, c: GREY, al: 'left', ls: 3, a: seg(t, 45.6, 45.9) });
+    const g = eio(seg(t, 45.63, 46.3));
+    s.strokeStyle = '#4a4f56'; s.lineWidth = 2; s.strokeRect(bx, by, bw * g, 76);
+    // shift progress (clock runs faster than real time)
+    const prog = clamp(seg(t, 47.6, 50.6) * .52 + seg(t, 54.1, 55.4) * .2, 0, 1);
+    s.fillStyle = 'rgba(200,255,46,.85)'; s.fillRect(bx + 4, by + 4, (bw - 8) * prog, 68);
+    if (t > 50.6) { // the 12-minute stop, drawn at its true share (12/460 = 2.6 %)
+      const sx = bx + 4 + (bw - 8) * .52, sw = (bw - 8) * 12 / 460 * eio(seg(t, 51.15, 53.4));
+      s.fillStyle = MAG; s.fillRect(sx, by + 4, sw, 68);
+      if (t > 54.1) { s.fillStyle = 'rgba(200,255,46,.85)'; s.fillRect(sx + (bw - 8) * 12 / 460, by + 4, (bw - 8) * (prog - .52) - (bw - 8) * 12 / 460, 68); }
+      s.save(); s.globalAlpha *= seg(t, 51.2, 51.5); s.strokeStyle = MAG; s.lineWidth = 2; s.beginPath(); s.moveTo(sx + 18, by + 76); s.lineTo(sx + 18, by + 108); s.stroke();
+      txt('12 daqiqa toʻxtash', sx + 30, by + 112, 30, { c: MAG, w: 600, al: 'left' }); s.restore();
+    }
+  }
+  // the line
+  if (t > 47.5) {
+    const a = seg(t, 47.55, 47.9);
+    s.save(); s.globalAlpha *= a;
+    const V = 240, tStop = 50.59, tGo = 54.1;
+    const v = u => u < tStop ? V : u < tGo ? V * Math.exp(-(u - tStop) / .25) : V * (1 - Math.exp(-(u - tGo) / .3));
+    const d = travelled(t, 47.5, v), work = v(t) / V;
+    const stopped = t >= tStop && t < tGo + .2 ? 1 : 0;
+    // magenta tint while stopped
+    if (stopped) { s.fillStyle = MAG; s.globalAlpha = a * .06 * (Math.sin(t * 14) > 0 ? 1 : .5); s.fillRect(0, 300, W, 780); s.globalAlpha = a; }
+    const ER = 2; // operator who makes the mistake
+    const xs = [330, 690, 1050, 1410];
+    xs.forEach((x, i) => {
+      const isE = i === ER;
+      const err = isE ? eio(seg(t, 49.31, 49.6)) * (1 - seg(t, 53.6, 54.0)) : 0;
+      const look = !isE && stopped ? clamp((xs[ER] - x) / 300, -1, 1) * seg(t, 50.8, 51.1) : 0;
+      worker(x, LY + 6, .95, t, { ph: i * 1.7, work: isE ? work * (1 - err) : work, err, look, noTool: isE && t > 49.31 && t < 54.0, hi: isE ? seg(t, 48.75, 49.0) * (1 - seg(t, 54.2, 54.5)) : 0, hiCol: t > 49.31 ? MAG : LIME });
+    });
+    // the dropped wrench
+    if (t > 49.31 && t < 54.0) {
+      const p = seg(t, 49.31, 49.75), bx2 = xs[ER] + 60, fy = lerp(LY - 120, LY - 10, eo(p) * (p < 1 ? 1 : 1));
+      s.save(); s.translate(bx2 + 40 * p, fy); s.rotate(p * 5); s.fillStyle = '#b9bcc0'; s.fillRect(-4, -24, 8, 48); s.beginPath(); s.arc(0, 26, 11, 0, 7); s.fill(); s.restore();
+      if (p >= 1 && t < 49.95) { s.strokeStyle = WHITE; s.lineWidth = 3; for (let k = 0; k < 6; k++) { const an = k / 6 * Math.PI * 2, r0 = 14, r1 = 14 + 50 * seg(t, 49.75, 49.95); s.beginPath(); s.moveTo(bx2 + 40 + Math.cos(an) * r0, LY - 10 + Math.sin(an) * r0); s.lineTo(bx2 + 40 + Math.cos(an) * r1, LY - 10 + Math.sin(an) * r1); s.stroke(); } }
+      // warning badge
+      withLand(land(t, 49.4), xs[ER], LY - 330, () => { s.fillStyle = MAG; poly([[xs[ER], LY - 400], [xs[ER] + 46, LY - 320], [xs[ER] - 46, LY - 320]]); s.fill(); txt('!', xs[ER], LY - 330, 60, { c: WHITE }); }, 1 - seg(t, 53.6, 54.0));
+      txt('OPERATOR XATOSI', xs[ER], LY - 430, 26, { f: 'Mono', w: 700, c: MAG, ls: 3, a: seg(t, 49.4, 49.6) * (1 - seg(t, 53.6, 54.0)) });
+    }
+    andon(1760, stopped, t);
+    const G = 520;
+    for (let k = -1; k < 6; k++) { const f = 300 + d % G + k * G - G; if (f > -50 && f - 250 < W + 50) car(f - 250, LY, 250, '#d4d6d9'); }
+    belt(t, 0, W, d);
+    // stop timer
+    if (t > 50.55) {
+      const tm = Math.floor(lerp(0, 720, eio(seg(t, 51.15, 53.4))));
+      const str = String(Math.floor(tm / 60)).padStart(2, '0') + ':' + String(tm % 60).padStart(2, '0');
+      const k = 1 - seg(t, 54.1, 54.5);
+      s.save(); s.globalAlpha *= k;
+      withLand(land(t, 50.59), 380, 420, () => {
+        panel(150, 330, 460, 170, { c: MAG, fill: 'rgba(255,45,138,.10)', tick: MAG });
+        txt('LINIYA TOʻXTADI', 380, 368, 22, { f: 'Mono', w: 700, c: MAG, ls: 4 });
+        txt(str, 380, 478, 104, { c: WHITE });
+      });
+      s.restore();
+    }
+    if (t > 54.1) txt('Liniya qayta ishga tushdi', 380, 430, 44, { w: 500, c: LIME, a: seg(t, 54.5, 54.7) * (1 - seg(t, 55.05, 55.3)) });
+    s.restore();
+  }
+  s.restore();
+}
+
+// ---------- scene F: the Uptime formula ----------
+function sceneF(t) {
+  if (t < 55.4 || t > 77.2) return;
+  withLand(land(t, 55.67), 960, 150, () => txt('Uptime formulasi', 960, 180, 70, { c: '#d8d8d4', ls: 2 }));
+  // symbolic fraction
+  const FX = 1000, NY = 320, BY = 352, DY = 440;
+  withLand(land(t, 55.9), 500, 360, () => pieces([['Uptime', LIME, 76], ['  =', GREY, 76, 500]], 540, 380, 'right'));
+  const n = pieces([['Ish vaqti', WHITE, 64, 500], ['  −  Toʻxtash vaqti', WHITE, 64, 500]], FX, NY, 'center', 1, true);
+  withLand(land(t, 57.15), n.xs[0] + n.ws[0] / 2, NY - 20, () => txt('Ish vaqti', n.xs[0], NY, 64, { w: 500, al: 'left' }));
+  withLand(land(t, 57.91), n.xs[1] + n.ws[1] / 2, NY - 20, () => { txt('  −  ', n.xs[1], NY, 64, { w: 500, al: 'left', c: GREY }); txt('Toʻxtash vaqti', n.xs[1] + tw('  −  ', 64, 500), NY, 64, { w: 500, al: 'left', c: MAG }); });
+  if (t > 59.7) fracBar(FX, BY, n.total + 40, eio(seg(t, 59.7, 60.0)));
+  withLand(land(t, 59.95), FX, DY - 20, () => txt('Ish vaqti', FX, DY, 64, { w: 500 }));
+  withLand(land(t, 61.59), FX + n.total / 2 + 140, 370, () => txt('×  100', FX + n.total / 2 + 60, 380, 70, { w: 600, al: 'left' }));
+  // numbers
+  const NX = 640, NY2 = 640, BY2 = 672, DY2 = 770;
+  if (t > 63.3) {
+    const toAns = eio(seg(t, 66.1, 66.5));
+    s.save(); s.globalAlpha *= 1 - toAns;
+    landPieces(t, [['460', WHITE, 110], ['  −  ', GREY, 110, 500], ['12', MAG, 110]], [63.43, 64.55, 64.71], NX, NY2);
+    s.restore();
+    withLand(land(t, 66.31), NX, NY2 - 40, () => txt('448', NX, NY2, 110, { c: WHITE }));
+    if (t > 66.3 && t < 67.5) { s.save(); s.globalAlpha *= 1 - seg(t, 66.3, 67.5); txt('460 − 12 = 448', NX, NY2 - 130, 40, { f: 'Mono', w: 600, c: GREY }); s.restore(); }
+    if (t > 67.8) fracBar(NX, BY2, 330, eio(seg(t, 67.8, 68.1)));
+    withLand(land(t, 69.15), NX, DY2 - 40, () => txt('460', NX, DY2, 110));
+    withLand(land(t, 70.59), 900, 700, () => txt('×  100', 840, 715, 90, { w: 600, al: 'left' }));
+    withLand(land(t, 72.03), 1420, 700, () => { txt('=', 1170, 745, 120, { c: GREY, w: 500 }); pieces([['97,39', LIME, 230], ['%', LIME, 140]], 1240, 790, 'left'); });
+    // the bar: 448 worked + 12 stopped
+    if (t > 66.4) {
+      const bx = 360, bw = 1200, by = 860, g = eio(seg(t, 66.4, 67.0));
+      s.save(); s.globalAlpha *= seg(t, 66.4, 66.6);
+      s.fillStyle = LIME; s.fillRect(bx, by, bw * 448 / 460 * g, 26);
+      s.fillStyle = MAG; s.fillRect(bx + bw * 448 / 460, by, bw * 12 / 460 * g, 26);
+      txt('448 daqiqa ishladi', bx, by + 62, 26, { f: 'Mono', w: 600, c: LIME, al: 'left' });
+      txt('12 daq toʻxtadi', bx + bw, by + 62, 26, { f: 'Mono', w: 600, c: MAG, al: 'right' });
+      s.restore();
+    }
+  }
+}
+
+// ---------- scene G/H: Actual Takt Time ----------
+function sceneG(t) {
+  if (t < 77.2 || t > 108.6) return;
+  const top = eio(seg(t, 85.7, 86.1)), L = seg(t, 100.6, 100.9);
+  const ty = lerp(330, 170, top), tsz = lerp(170, 92, top);
+  withLand(land(t, 77.47), 960, ty - 60, () => txt('Actual Takt Time', 960, ty, tsz));
+  if (t < 86.1) {
+    withLand(land(t, 79.23), 960, 410, () => pieces([['Toʻxtashlarni hisobga olgan holda, liniya ishlayotganda ', '#d0d0cc', 50, 500], ['kerakli ritm', t > 84.08 ? LIME : '#d0d0cc', 50, 600]], 960, 430), 1 - top);
+    if (t > 80.0) { // rhythm comparison: plain tick vs faster tick
+      s.save(); s.globalAlpha *= (1 - top) * seg(t, 80.0, 80.3);
+      [[560, 'Takt Time', 1.0, WHITE], [660, 'Actual Takt Time', .974, LIME]].forEach(([y, lb, per, col]) => {
+        txt(lb, 520, y + 14, 34, { w: 500, c: col, al: 'right' });
+        s.fillStyle = '#33363c'; s.fillRect(560, y, 900, 4);
+        const ph = ((t - 80) / per) % 1; s.fillStyle = col; s.beginPath(); s.arc(560 + 900 * ph, y + 2, 14, 0, 7); s.fill();
+      });
+      s.restore();
+    }
+  }
+  s.save(); s.globalAlpha *= 1 - L;
+  if (t > 86.0) landPieces(t, [['Actual Takt Time', LIME, 68], ['  =  ', GREY, 68, 500], ['Takt Time', WHITE, 68, 500], ['  ×  Uptime (%)', WHITE, 68, 500], ['  ÷  100', WHITE, 68, 500]], [86.14, 86.4, 87.14, 88.03, 90.34], 960, 330);
+  if (t > 91.7) {
+    landPieces(t, [['690', WHITE, 110], ['  ×  ', GREY, 110, 500], ['97,39', LIME, 110], ['  ÷  100', WHITE, 110, 500], ['  =  671,99', WHITE, 110, 500]], [91.83, 93.25, 93.25, 96.49, 97.61], 960, 540);
+    withLand(land(t, 98.37), 960, 720, () => { const q = pieces([['≈ ', GREY, 200, 500], ['672', LIME, 260]], 880, 820, 'center'); txt('soniya', q.x0 + q.total + 30, 820, 76, { w: 500, al: 'left' }); });
+  }
+  s.restore();
+  if (t > 100.6) {
+    s.save(); s.globalAlpha *= L;
+    panel(1440, 120, 420, 100, { c: 'rgba(200,255,46,.6)', fill: 'rgba(200,255,46,.05)' });
+    pieces([['Actual TT', WHITE, 40, 500], ['  ≈  ', GREY, 40, 500], ['672 s', LIME, 52]], 1650, 188);
+    const V = 260, G = 520 * 671.99 / 690, T1 = 102.77, MX = 1100;
+    const v = u => u < 104.95 ? V : V * Math.exp(-(u - 104.95) / .35);
+    const d = travelled(t, 100.6, v), d1 = travelled(T1, 100.6, v), f0 = MX + d - d1, work = v(t) / V;
+    [300, 620, 940].forEach((x, i) => worker(x, LY + 6, .95, t, { ph: i * 1.7, work: work * 1.1 }));
+    andon(1760, 0, t);
+    for (let k = -1; k < 5; k++) { const f = f0 - k * G; if (f > -50 && f - 270 < W + 50) car(f - 270, LY, 270, k < 2 ? WHITE : '#c9cbce'); }
+    belt(t, 0, W, d);
+    marker(MX);
+    if (t > T1) {
+      const f1 = f0 - G;
+      bracket(Math.max(MX, f1), f0, 672, LIME, 1, true);
+      withLand(land(t, 103.17), 960, 470, () => pieces([['11', LIME, 104], [' daqiqa ', WHITE, 104, 500], ['12', LIME, 104], [' soniya', WHITE, 104, 500]], 960, 500));
+      if (t > 104.4) {
+        const a = seg(t, 104.4, 104.7);
+        txt('Takt Time bilan: 11 daqiqa 30 soniya', 960, 556, 32, { f: 'Mono', w: 600, c: GREY, a });
+        withLand(land(t, 105.2), 960, 330, () => { panel(760, 300, 400, 70, { c: LIME, fill: 'rgba(200,255,46,.08)' }); txt('≈ 18 soniya tezroq', 960, 350, 40, { c: LIME, w: 600 }); });
+      }
+    }
+    s.restore();
+  }
+}
+
+// ---------- scene I: summary + finish ----------
+function sceneI(t) {
+  if (t < 108.6) return;
+  const dim = 1 - .6 * seg(t, 126.1, 126.3);
+  s.save(); s.globalAlpha *= dim;
+  withLand(land(t, 108.96), 960, 150, () => txt('QISQASI', 960, 180, 80, { ls: 20 }));
+  const row = (y, t0, tag, lbl, val, pre, hiA, tagC) => {
+    if (t < t0 - .05) return;
+    panelBuild(t, t0 - .05, 160, y, 1600, 150, { c: hiA > 0 ? `rgba(200,255,46,${.35 + .5 * hiA})` : '#4a4f56', d: .3 });
+    withLand(land(t, t0), 400, y + 75, () => { txt(tag, 200, y + 100, 80, { c: tagC, al: 'left' }); txt(lbl, 200 + tw(tag, 80) + 30, y + 92, 40, { w: 500, al: 'left', c: '#e0e0dc' }); });
+    withLand(land(t, t0 + .3), 1600, y + 75, () => pieces([[pre, GREY, 90, 500], [val, LIME, 110], [' soniya', WHITE, 44, 500]], 1720, y + 112, 'right'));
+  };
+  const h1 = seg(t, 109.7, 109.9) * (1 - seg(t, 112.8, 113.0)), h2 = seg(t, 112.9, 113.1) * (1 - seg(t, 120.2, 120.4));
+  row(240, 109.78, 'Takt Time', '·  xaridor talabiga mos ritm', '690', '', h1, WHITE);
+  row(420, 112.94, 'Actual Takt Time', '·  Uptime 97,39%', '672', '≈ ', h2, LIME);
+  if (t > 114.4) txt('toʻxtashlar hisobga olingan', 200 + tw('Actual Takt Time', 80) + 30, 420 + 132, 26, { f: 'Mono', w: 600, c: MAG, al: 'left', a: seg(t, 114.46, 114.7) });
+  // fewer stops -> easier plan
+  if (t > 120.2) {
+    const y = 690;
+    withLand(land(t, 120.3), 700, y, () => {
+      s.fillStyle = MAG; const w = lerp(160, 40, eio(seg(t, 120.6, 121.6))); s.fillRect(560 - w / 2, y - 30, w, 40);
+      txt('Toʻxtashlar kam', 660, y + 4, 52, { w: 600, al: 'left' });
+    });
+    withLand(land(t, 122.38), 1250, y, () => { txt('→', 1080, y + 4, 60, { c: GREY, w: 500 }); txt('reja oson bajariladi', 1150, y + 4, 52, { w: 600, c: LIME, al: 'left' }); });
+  }
+  // counter
+  if (t > 124.4) {
+    s.save(); s.globalAlpha *= seg(t, 124.4, 124.6);
+    txt('LINIYA CHIQISHI', 960, 800, 20, { f: 'Mono', w: 700, c: GREY, ls: 5 });
+    const done = t >= 125.4, k = done ? 1 + .18 * (1 - eo(seg(t, 125.4, 125.65))) : 1;
+    s.save(); s.translate(960, 870); s.scale(k, k); s.translate(-960, -870);
+    pieces([[done ? '40' : '39', done ? LIME : WHITE, 120], [' / 40', WHITE, 120, 500]], 960, 912);
+    s.restore(); s.restore();
+  }
+  s.restore();
+  if (t > 126.2) {
+    const p = seg(t, 126.2, 126.34), sc = lerp(2.4, 1, eo(p)), sh = t < 126.5 ? Math.sin(t * 90) * 7 * (1 - seg(t, 126.34, 126.5)) : 0;
+    s.save(); s.globalAlpha *= clamp(p * 3); s.translate(960 + sh, 500); s.rotate(-.06); s.scale(sc, sc);
+    s.fillStyle = 'rgba(16,17,19,.85)'; rrect(-640, -130, 1280, 260, 18); s.fill();
+    s.strokeStyle = LIME; s.lineWidth = 12; rrect(-620, -112, 1240, 224, 14); s.stroke(); s.lineWidth = 3; rrect(-600, -92, 1200, 184, 10); s.stroke();
+    txt('REJA BAJARILDI', 0, 70, 190, { c: LIME, ls: 6 }); s.restore();
+  }
+}
+
+// ---------- subtitles (written forms; "-yu" is only spoken) ----------
+const SUBS = [
+  [0.60, 3.05, 'Reja bir xil — 40 ta avtomobil.', '40 ta', 1.54],
+  [3.15, 6.90, 'Unda nega ikki xil vaqt bor: 690 soniya', '690 soniya', 5.22],
+  [6.99, 9.30, 'va 672 soniya?', '672 soniya?', 7.38],
+  [9.94, 11.70, 'Takt Time xaridor talabiga mos', 'Takt Time', 9.94],
+  [11.76, 14.25, 'ishlab chiqarish ritmini koʻrsatadi.', 'ritmini', 13.0],
+  [14.37, 18.58, 'Uning formulasi: sof reja vaqti 60 ga koʻpaytiriladi', '60 ga', 17.04],
+  [18.64, 20.70, 'va xaridor talabiga boʻlinadi.', 'xaridor talabiga', 18.96],
+  [21.05, 25.15, '460 daqiqani 60 ga koʻpaytirib, 40 ga boʻlsak,', '460 daqiqani', 21.05],
+  [25.27, 27.70, '690 soniya chiqadi.', '690 soniya', 25.27],
+  [27.83, 29.30, 'Demak, liniyadan', 'liniyadan', 28.55],
+  [29.35, 32.10, 'har 11 daqiqa 30 soniyada', '11 daqiqa 30 soniyada', 29.67],
+  [32.15, 34.20, 'bitta avtomobil chiqishi kerak.', 'bitta avtomobil', 32.15],
+  [35.18, 37.55, 'Endi Uptime nima ekanini koʻraylik.', 'Uptime', 35.71],
+  [37.62, 40.62, 'Uptime liniya ish vaqtining necha foizida', 'necha foizida', 39.74],
+  [40.70, 43.00, 'haqiqatan ishlaganini koʻrsatadi.', 'haqiqatan ishlaganini', 40.70],
+  [43.41, 47.55, 'Masalan, sof ish vaqti 460 daqiqa.', '460 daqiqa', 45.63],
+  [47.63, 50.52, 'Smena davomida operator xatosi sababli', 'operator xatosi', 48.75],
+  [50.59, 53.40, 'liniya 12 daqiqa toʻxtab qoldi.', '12 daqiqa', 51.15],
+  [55.67, 59.70, 'Uptime formulasi: ish vaqtidan toʻxtash vaqti ayriladi,', 'toʻxtash vaqti', 57.91],
+  [59.79, 63.35, 'ish vaqtiga boʻlinadi va 100 ga koʻpaytiriladi.', '100 ga', 61.59],
+  [63.43, 67.80, '460 dan 12 ni ayirsak, 448 qoladi.', '448', 65.91],
+  [67.87, 71.95, '448 ni 460 ga boʻlib, 100 ga koʻpaytirsak,', '460 ga', 69.15],
+  [72.03, 75.60, '97,39 foiz chiqadi.', '97,39 foiz', 72.03],
+  [77.47, 81.05, 'Actual Takt Time esa toʻxtashlarni hisobga olib,', 'Actual Takt Time', 77.47],
+  [81.11, 85.65, 'liniya ishlayotgan paytda rejani bajarish uchun kerakli ritmni koʻrsatadi.', 'kerakli ritmni', 84.08],
+  [85.76, 89.95, 'Uning formulasi: Takt Time Uptime foiziga koʻpaytiriladi', 'Uptime foiziga', 88.03],
+  [90.03, 91.70, 'va 100 ga boʻlinadi.', '100 ga', 90.34],
+  [91.83, 97.50, '690 ni 97,39 ga koʻpaytirib, 100 ga boʻlsak,', '97,39', 93.25],
+  [97.61, 100.75, 'taxminan 672 soniya chiqadi.', '672 soniya', 98.37],
+  [100.85, 102.70, 'Demak, liniya ishlaganda', 'liniya ishlaganda', 101.69],
+  [102.77, 105.70, 'har 11 daqiqa 12 soniyada', '11 daqiqa 12 soniyada', 103.17],
+  [105.76, 107.80, 'bitta avtomobil chiqishi kerak.', 'bitta avtomobil', 105.76],
+  [108.96, 112.85, 'Qisqasi, Takt Time xaridor talabidan kelib chiqadi.', 'Takt Time', 109.78],
+  [112.94, 116.15, 'Actual Takt Time esa toʻxtashlarni hisobga olib,', 'Actual Takt Time', 112.94],
+  [116.22, 120.20, 'liniya ishlaganda qanday ritmni ushlash kerakligini bildiradi.', 'ritmni', 117.74],
+  [120.30, 122.32, 'Toʻxtashlar qancha kam boʻlsa,', 'kam', 121.34],
+  [122.38, 125.10, 'rejani bajarish shuncha oson boʻladi.', 'oson', 123.90],
+];
+function drawSub(t) {
+  const cur = SUBS.find(q => t >= q[0] - .05 && t < q[1] + .08); if (!cur) return;
+  const [a, b, str, key, kt] = cur;
+  const al = Math.min(seg(t, a - .05, a + .08), 1 - seg(t, b - .02, b + .08));
+  const ki = str.indexOf(key); const words = []; let i = 0;
+  str.split(' ').forEach(w => { words.push({ w, k: i >= ki && i < ki + key.length }); i += w.length + 1; });
+  const SZ = 44; s.font = font(SZ, 700, 'Int'); const sp = s.measureText(' ').width;
+  const maxW = 1500, lines = [[]]; let lw = 0;
+  words.forEach(o => { o.wd = s.measureText(o.w).width; if (lw + o.wd > maxW && lines[lines.length - 1].length) { lines.push([]); lw = 0; } lines[lines.length - 1].push(o); lw += o.wd + sp; });
+  const lh = 58, yb = 1010 - (lines.length - 1) * lh, rise = 12 * (1 - eo(seg(t, a - .05, a + .12)));
+  const widths = lines.map(L => L.reduce((q, o) => q + o.wd, 0) + sp * (L.length - 1));
+  const bw = Math.max(...widths) + 60, bh = lines.length * lh + 24;
+  s.save(); s.globalAlpha = al;
+  s.fillStyle = 'rgba(8,8,10,.72)'; rrect(960 - bw / 2, yb - 46 + rise, bw, bh, 14); s.fill();
+  const hk = seg(t, kt - .04, kt + .06);
+  lines.forEach((L, li) => {
+    let x = 960 - widths[li] / 2; const y = yb + li * lh + rise;
+    L.forEach(o => { s.fillStyle = o.k && hk > 0 ? LIME : WHITE; s.font = font(SZ, 700, 'Int'); s.textBaseline = 'alphabetic'; s.fillText(o.w, x, y); x += o.wd + sp; });
+  });
+  s.restore();
+}
+
+window.seek = function (t) {
+  t = Math.max(0, Math.min(END, t));
+  background(t);
+  const c = camAt(t);
+  s.save(); s.translate(960, 540); s.scale(c.z, c.z); s.translate(-c.cx, -c.cy);
+  sceneA(t); sceneB(t); sceneD(t); sceneF(t); sceneG(t); sceneI(t);
+  s.restore();
+  flash(t, 72.03, .3); flash(t, 126.2, .25);
+  // vignette
+  const g = s.createRadialGradient(960, 540, 500, 960, 540, 1200); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.5)'); s.fillStyle = g; s.fillRect(0, 0, W, H);
+  chrome(t);
+  wipe(t);
+  drawSub(t);
+  const fo = seg(t, END - .8, END); if (fo > 0) { s.fillStyle = '#000'; s.globalAlpha = fo; s.fillRect(0, 0, W, H); s.globalAlpha = 1; }
+};
+Promise.all(['700 40px Osw', '500 40px Osw', '600 40px Osw', '700 40px Int', '700 20px Mono', '600 20px Mono'].map(f => document.fonts.load(f))).then(() => document.fonts.ready).then(() => { window.seek(0); window.ready = true; });
+</script></body></html>

@@ -1,0 +1,91 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Takt Time film — intro</title>
+<style>
+@font-face{font-family:'Osw';src:url('fonts/Oswald.ttf');font-weight:200 700;font-display:block}
+@font-face{font-family:'Int';src:url('fonts/Inter.ttf');font-weight:100 900;font-display:block}
+@font-face{font-family:'Mono';src:url('fonts/Mono.ttf');font-weight:100 800;font-display:block}
+html,body{margin:0;background:#000;overflow:hidden}
+canvas{position:absolute;left:0;top:0}
+</style></head><body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+'use strict';
+// Intro (8.4 s) placed before the 129 s film. Same palette, background and chrome as film.html.
+// Times follow the intro VO (intro/audio/intro_1.mp3) placed at O = 0.5 s.
+const LIME = '#c8ff2e', WHITE = '#f4f4f1', GREY = '#8a8f96', BG = '#121316';
+const W = 1920, H = 1080, END = 8.4, O = 0.5;
+const s = document.getElementById('c').getContext('2d');
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, p) => a + (b - a) * p;
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const eo = p => 1 - Math.pow(1 - p, 3);
+const eo5 = p => 1 - Math.pow(1 - p, 5);
+const eio = p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+function font(sz, w = 700, f = 'Osw') { return `${w} ${sz}px ${f}`; }
+function txt(str, x, y, sz, o = {}) {
+  s.save(); s.font = font(sz, o.w ?? 700, o.f ?? 'Osw'); s.fillStyle = o.c ?? WHITE; s.textAlign = o.al ?? 'center'; s.textBaseline = 'alphabetic';
+  if (o.ls) s.letterSpacing = o.ls + 'px'; s.globalAlpha *= o.a ?? 1; s.fillText(str, x, y); s.restore();
+}
+function tw(str, sz, w = 700, f = 'Osw') { s.save(); s.font = font(sz, w, f); const m = s.measureText(str).width; s.restore(); return m; }
+function rrect(x, y, w, h, r) { s.beginPath(); s.roundRect(x, y, w, h, r); }
+function land(t, t0) { const d = t - t0; if (d < 0) return null; const p = clamp(d / .28); return { a: clamp(d / .07), s: 1 + .4 * (1 - eo5(p)), dy: -24 * (1 - eo5(p)) }; }
+
+function background(t) {
+  s.fillStyle = BG; s.fillRect(0, 0, W, H);
+  s.fillStyle = 'rgba(255,255,255,.035)'; const off = (t * 6) % 48;
+  for (let x = -48 + off; x < W; x += 48) for (let y = 24; y < H; y += 48) s.fillRect(x, y, 2, 2);
+}
+function chrome(t) {
+  txt('ADM JIZZAKH  ·  ISHLAB CHIQARISH RITMI', 60, 58, 18, { f: 'Mono', w: 600, c: '#70757c', al: 'left' });
+  txt('00  /  KIRISH', W - 60, 58, 18, { f: 'Mono', w: 700, c: LIME, al: 'right', a: 1 - seg(t, END - .5, END - .2) });
+  s.fillStyle = '#26292e'; s.fillRect(60, 74, W - 120, 2);
+}
+// greeting: words land on the VO
+const GREET = [['Assalomu', WHITE, O + 0.0], ['alaykum,', WHITE, O + 0.59], ['hammaga!', LIME, O + 0.96]];
+function greeting(t) {
+  const up = eio(seg(t, O + 1.62, O + 2.1));              // moves up and shrinks when the topic starts
+  const sz = lerp(132, 78, up), y = lerp(600, 300, up), a = 1 - seg(t, END - .9, END - .4);
+  const sp = tw(' ', sz), ws = GREET.map(g => tw(g[0], sz)); const total = ws.reduce((q, v) => q + v, 0) + sp * (GREET.length - 1);
+  let x = 960 - total / 2;
+  GREET.forEach((g, i) => {
+    const L = land(t, g[2]);
+    if (L) { s.save(); s.translate(x + ws[i] / 2, y + L.dy * (1 - up)); s.scale(lerp(L.s, 1, up), lerp(L.s, 1, up)); txt(g[0], 0, 0, sz, { c: g[1], a: L.a * a }); s.restore(); }
+    x += ws[i] + sp;
+  });
+}
+// topic: label + three cards on "Takt Time", "Uptime", "Actual Takt Time"
+const CARDS = [['01', 'TAKT TIME', O + 3.44], ['02', 'UPTIME', O + 4.40], ['03', 'ACTUAL TAKT TIME', O + 5.60]];
+function topic(t) {
+  const fa = 1 - seg(t, END - .9, END - .4);
+  const la = seg(t, O + 2.05, O + 2.3);
+  if (la > 0) {
+    const w = tw('BUGUNGI MAVZU', 26, 700, 'Mono') + 26 * 0.3 * 12;
+    txt('BUGUNGI MAVZU', 960, 470 + 14 * (1 - eo(la)), 26, { f: 'Mono', w: 700, c: LIME, ls: 8, a: la * fa });
+    s.fillStyle = LIME; s.globalAlpha = la * fa; const lw = 340 * eo(seg(t, O + 2.1, O + 2.7)); s.fillRect(960 - lw / 2, 492, lw, 2); s.globalAlpha = 1;
+  }
+  const cw = [420, 340, 620], gap = 40, tot = cw.reduce((q, v) => q + v, 0) + gap * 2; let x = 960 - tot / 2;
+  CARDS.forEach((c, i) => {
+    const d = t - c[2];
+    if (d >= -0.02) {
+      const p = eo5(clamp(d / .45)), a = clamp(d / .12) * fa, y = 560 + 40 * (1 - p);
+      s.save(); s.globalAlpha = a;
+      rrect(x, y, cw[i], 190, 16); s.fillStyle = 'rgba(255,255,255,.04)'; s.fill();
+      s.lineWidth = 2; s.strokeStyle = 'rgba(200,255,46,' + (.25 + .55 * (1 - seg(d, .1, .9))) + ')'; s.stroke();
+      s.restore();
+      txt(c[0], x + 28, y + 50, 22, { f: 'Mono', w: 700, c: GREY, al: 'left', a });
+      const L = land(t, c[2] + .05);
+      if (L) { s.save(); s.translate(x + cw[i] / 2, y + 140 + L.dy * .5); s.scale(L.s * .9 + .1, L.s * .9 + .1); txt(c[1], 0, 0, 64, { c: WHITE, a: L.a * fa }); s.restore(); }
+    }
+    x += cw[i] + gap;
+  });
+}
+window.seek = function (t) {
+  t = Math.max(0, Math.min(END, t));
+  background(t);
+  greeting(t); topic(t);
+  const g = s.createRadialGradient(960, 540, 500, 960, 540, 1200); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.5)'); s.fillStyle = g; s.fillRect(0, 0, W, H);
+  chrome(t);
+  const fi = 1 - seg(t, 0, .35); if (fi > 0) { s.fillStyle = '#000'; s.globalAlpha = fi; s.fillRect(0, 0, W, H); s.globalAlpha = 1; }
+};
+Promise.all(['700 40px Osw', '700 20px Mono', '600 20px Mono'].map(f => document.fonts.load(f))).then(() => document.fonts.ready).then(() => { window.seek(0); window.ready = true; });
+</script></body></html>
