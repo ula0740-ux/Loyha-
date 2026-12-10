@@ -4,7 +4,7 @@
  "lines": [
   {
    "id": "s1",
-   "text": "Reja bir xil — 40 ta avtomobil. Unda nega ikki xil vaqt bor: 675 soniya va 657 soniya?"
+   "text": "Reja bir xil — 40 ta avtomobil. Unda nega ikki xil vaqt bor: 690 soniya va 672 soniya?"
   },
   {
    "id": "s2",
@@ -12,7 +12,7 @@
   },
   {
    "id": "s3",
-   "text": "Toʻrt yuz ellik daqiqani oltmishga koʻpaytirib, qirqqa boʻlsak, 675 soniya chiqadi. Demak, liniyadan har 11 daqiqa-yu 15 soniyada bitta avtomobil chiqishi kerak."
+   "text": "Toʻrt yuz oltmish daqiqani oltmishga koʻpaytirib, qirqqa boʻlsak, 690 soniya chiqadi. Demak, liniyadan har 11 daqiqa-yu 30 soniyada bitta avtomobil chiqishi kerak."
   },
   {
    "id": "s4",
@@ -32,7 +32,7 @@
   },
   {
    "id": "s8",
-   "text": "Olti yuz yetmish beshni toʻqson yetti butun yuzdan oʻttiz toʻqqizga koʻpaytirib, yuzga boʻlsak, taxminan 657 soniya chiqadi. Demak, liniya ishlaganda har 10 daqiqa-yu 57 soniyada bitta avtomobil chiqishi kerak."
+   "text": "Olti yuz toʻqsonni toʻqson yetti butun yuzdan oʻttiz toʻqqizga koʻpaytirib, yuzga boʻlsak, taxminan 672 soniya chiqadi. Demak, liniya ishlaganda har 11 daqiqa-yu 12 soniyada bitta avtomobil chiqishi kerak."
   },
   {
    "id": "s9",
