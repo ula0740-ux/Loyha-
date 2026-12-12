@@ -126,7 +126,7 @@
       },
       "prefer": "latin",
       "status": "approved",
-      "score": 1.0,
+      "score": 1,
       "notes": "Foydalanuvchi quloq bilan tanlagan (2026-10-13): eleven_v4 + language_code uz, ovozga 'Jizzakh' (x -> kh avtomatik). Avvalgi v3 sinovlari: 'Jizzax' -> 'jezaks'. Gap oxirida: 'Jizzakh!' (F varianti, foydalanuvchi tanlagan); nuqta bilan 'jizzaq'/'zzkh' boʻlib qolgan.",
       "kind": "word",
       "testedAt": "2026-10-13"
@@ -142,6 +142,33 @@
       "status": "candidate",
       "notes": "Inglizcha atama oʻrniga oʻzbekcha muqobil.",
       "prefer": "latin"
+    },
+    "mittivoy": {
+      "original": "Mittivoy",
+      "latin": "Mittivoy",
+      "cyrillic": "Миттивой",
+      "spoken": {
+        "latin": "Mit-tivoy",
+        "cyrillic": "Миттивой"
+      },
+      "prefer": "latin",
+      "status": "candidate",
+      "kind": "word",
+      "score": 1,
+      "testedAt": "2026-12-07T08:16:23.986Z"
+    },
+    "mittivoyning": {
+      "original": "Mittivoyning",
+      "latin": "Mittivoyning",
+      "cyrillic": "Миттивойнинг",
+      "spoken": {
+        "latin": "Mit-tivoyning",
+        "cyrillic": "Миттивойнинг"
+      },
+      "prefer": "latin",
+      "status": "candidate",
+      "kind": "word",
+      "testedAt": "2026-12-07T08:16:45.093Z"
     },
     "onboarding": {
       "original": "onboarding",

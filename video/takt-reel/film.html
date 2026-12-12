@@ -1,0 +1,671 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Takt Time reel</title>
+<style>
+@font-face{font-family:'Osw';src:url('fonts/Oswald.ttf');font-weight:200 700;font-display:block}
+@font-face{font-family:'Int';src:url('fonts/Inter.ttf');font-weight:100 900;font-display:block}
+@font-face{font-family:'Mono';src:url('fonts/Mono.ttf');font-weight:100 800;font-display:block}
+html,body{margin:0;background:#000;overflow:hidden}
+#stage{position:relative;width:1080px;height:1920px;overflow:hidden;background:#140d09}
+#cam{position:absolute;left:0;top:0;width:1080px;height:1920px;transform-origin:540px 900px}
+canvas{position:absolute;left:0;top:0}
+#scr{transform-origin:0 0}
+</style></head><body>
+<div id="stage"><div id="cam"><canvas id="bg" width="1080" height="1920"></canvas><canvas id="scr" width="1600" height="900"></canvas><canvas id="fg" width="1080" height="1920"></canvas></div><canvas id="sub" width="1080" height="1920"></canvas></div>
+<script>
+'use strict';
+// ---------- palette & helpers ----------
+const LIME = '#c8ff2e', MAG = '#ff2d8a', WHITE = '#f4f4f1', GREY = '#8a8f96', LINE = '#3a3e44', CH = '#16171a';
+const W = 1600, H = 900;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, p) => a + (b - a) * p;
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const eo = p => 1 - Math.pow(1 - p, 3);
+const eio = p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+const eo5 = p => 1 - Math.pow(1 - p, 5);
+// closed-form underdamped spring 0 -> 1
+const spring = (t, w = 18, z = .55) => t <= 0 ? 0 : 1 - Math.exp(-z * w * t) * (Math.cos(w * Math.sqrt(1 - z * z) * t) + z / Math.sqrt(1 - z * z) * Math.sin(w * Math.sqrt(1 - z * z) * t));
+// a giant word landing: big + transparent -> hard stop
+function land(t, t0) {
+  const d = t - t0; if (d < 0) return null;
+  const p = clamp(d / .26);
+  return { a: clamp(d / .07), s: 1 + .42 * (1 - eo5(p)), dy: -26 * (1 - eo5(p)) };
+}
+const out = (t, t1, dur = .22) => 1 - seg(t, t1, t1 + dur);
+
+// ---------- monitor geometry (frame px) ----------
+const Q = [[64, 612], [1016, 600], [1010, 1146], [70, 1152]]; // screen TL TR BR BL
+function homog(w, h, p) {
+  const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = p;
+  const dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3;
+  const den = dx1 * dy2 - dx2 * dy1, g = (dx3 * dy2 - dx2 * dy3) / den, hh = (dx1 * dy3 - dx3 * dy1) / den;
+  const a = x1 - x0 + g * x1, b = x3 - x0 + hh * x3, c = x0, d = y1 - y0 + g * y1, e = y3 - y0 + hh * y3, f = y0;
+  return `matrix3d(${a / w},${d / w},0,${g / w},${b / h},${e / h},0,${hh / h},0,0,1,0,${c},${f},0,1)`;
+}
+document.getElementById('scr').style.transform = homog(W, H, Q);
+
+// ---------- static desk scene ----------
+function rnd(s) { return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
+function quadPt(q, u, v) { // bilinear point in quad TL TR BR BL
+  const top = [lerp(q[0][0], q[1][0], u), lerp(q[0][1], q[1][1], u)], bot = [lerp(q[3][0], q[2][0], u), lerp(q[3][1], q[2][1], u)];
+  return [lerp(top[0], bot[0], v), lerp(top[1], bot[1], v)];
+}
+function poly(c, pts) { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); }
+function drawDesk() {
+  const c = document.getElementById('bg').getContext('2d');
+  // wall
+  let g = c.createLinearGradient(0, 0, 0, 1330);
+  g.addColorStop(0, '#120b07'); g.addColorStop(.55, '#2a190f'); g.addColorStop(1, '#1d120b');
+  c.fillStyle = g; c.fillRect(0, 0, 1080, 1340);
+  // warm window light with blind shadows (diagonal)
+  const L = document.createElement('canvas'); L.width = 1080; L.height = 1400; const l = L.getContext('2d');
+  l.save(); l.translate(540, 640); l.rotate(-0.42);
+  for (let i = -16; i < 16; i++) {
+    const y = i * 92; l.fillStyle = 'rgba(255,170,85,1)'; l.fillRect(-1400, y, 2800, 58);
+  }
+  l.restore();
+  l.globalCompositeOperation = 'destination-in';
+  g = l.createRadialGradient(330, 420, 60, 420, 560, 900);
+  g.addColorStop(0, 'rgba(0,0,0,.95)'); g.addColorStop(.45, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  l.fillStyle = g; l.fillRect(0, 0, 1080, 1400);
+  // window-frame edge: light patch is a slanted parallelogram
+  l.globalCompositeOperation = 'destination-in';
+  l.fillStyle = '#000'; poly(l, [[-200, 40], [900, -120], [1180, 1240], [-200, 1340]]); l.fill();
+  c.save(); c.filter = 'blur(9px)'; c.globalCompositeOperation = 'lighter'; c.globalAlpha = .62; c.drawImage(L, 0, 0); c.restore();
+  // soft bloom of the light
+  c.save(); c.globalCompositeOperation = 'lighter';
+  g = c.createRadialGradient(360, 470, 0, 360, 470, 760); g.addColorStop(0, 'rgba(255,140,60,.20)'); g.addColorStop(1, 'rgba(255,140,60,0)');
+  c.fillStyle = g; c.fillRect(0, 0, 1080, 1340); c.restore();
+  // wall texture
+  const r = rnd(7); c.save(); c.globalAlpha = .05;
+  for (let i = 0; i < 9000; i++) { c.fillStyle = r() < .5 ? '#000' : '#ffd9b0'; c.fillRect(r() * 1080, r() * 1340, 2, 2); }
+  c.restore();
+  // monitor shadow on the wall (light from upper-left)
+  c.save(); c.filter = 'blur(38px)'; c.fillStyle = 'rgba(0,0,0,.62)';
+  poly(c, [[Q[0][0] + 70, Q[0][1] + 60], [Q[1][0] + 110, Q[1][1] + 60], [Q[2][0] + 110, Q[2][1] + 70], [Q[3][0] + 70, Q[3][1] + 70]]); c.fill(); c.restore();
+  // desk
+  g = c.createLinearGradient(0, 1310, 0, 1920);
+  g.addColorStop(0, '#3b2414'); g.addColorStop(.12, '#2a190e'); g.addColorStop(1, '#0d0805');
+  c.fillStyle = g; c.fillRect(0, 1312, 1080, 608);
+  c.fillStyle = 'rgba(255,190,120,.28)'; c.fillRect(0, 1311, 1080, 2);
+  // wood grain
+  const r2 = rnd(11); c.save(); c.globalAlpha = .07; c.strokeStyle = '#000'; c.lineWidth = 2;
+  for (let i = 0; i < 70; i++) { const y = 1320 + Math.pow(r2(), 1.6) * 600; c.beginPath(); c.moveTo(0, y); c.bezierCurveTo(360, y + r2() * 8 - 4, 720, y + r2() * 8 - 4, 1080, y + r2() * 6 - 3); c.stroke(); }
+  c.restore();
+  // warm light streak on desk
+  c.save(); c.globalCompositeOperation = 'lighter'; c.filter = 'blur(26px)'; c.fillStyle = 'rgba(255,150,70,.16)';
+  poly(c, [[-100, 1340], [520, 1325], [300, 1600], [-100, 1680]]); c.fill(); c.restore();
+  // stand
+  c.fillStyle = '#0a0a0b';
+  poly(c, [[505, 1150], [575, 1150], [592, 1338], [488, 1338]]); c.fill();
+  g = c.createLinearGradient(488, 0, 592, 0); g.addColorStop(0, 'rgba(255,170,90,.18)'); g.addColorStop(.3, 'rgba(255,170,90,0)');
+  c.fillStyle = g; poly(c, [[505, 1150], [575, 1150], [592, 1338], [488, 1338]]); c.fill();
+  c.fillStyle = '#0c0c0d'; c.beginPath(); c.ellipse(540, 1346, 190, 20, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = 'rgba(255,170,90,.22)'; c.beginPath(); c.ellipse(520, 1338, 170, 6, 0, Math.PI, Math.PI * 2); c.fill();
+  // monitor body (bezel)
+  const B = [[Q[0][0] - 18, Q[0][1] - 18], [Q[1][0] + 18, Q[1][1] - 18], [Q[2][0] + 18, Q[2][1] + 22], [Q[3][0] - 18, Q[3][1] + 22]];
+  c.save(); c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 30; c.fillStyle = '#0b0b0c'; poly(c, B); c.fill(); c.restore();
+  c.strokeStyle = 'rgba(255,175,95,.38)'; c.lineWidth = 2; c.beginPath(); c.moveTo(B[3][0], B[3][1]); c.lineTo(B[0][0], B[0][1]); c.lineTo(B[1][0], B[1][1]); c.stroke();
+  c.fillStyle = '#050506'; poly(c, Q); c.fill();
+  // keyboard (foreground, perspective)
+  const K = [[150, 1500], [930, 1500], [1130, 1930], [-50, 1930]];
+  c.save(); c.shadowColor = 'rgba(0,0,0,.7)'; c.shadowBlur = 40; c.shadowOffsetY = 18;
+  c.fillStyle = '#111113'; poly(c, K); c.fill(); c.restore();
+  c.strokeStyle = 'rgba(255,175,95,.30)'; c.lineWidth = 2; c.beginPath(); c.moveTo(K[0][0], K[0][1]); c.lineTo(K[1][0], K[1][1]); c.stroke();
+  const rows = [15, 15, 14, 13, 8];
+  rows.forEach((n, ri) => {
+    const v0 = .07 + ri * .182, v1 = v0 + .15;
+    for (let k = 0; k < n; k++) {
+      let u0, u1;
+      if (ri === 4) { const ws = [1, 1, 1, 6, 1, 1, 1, 1]; const tot = 13; let acc = 0; for (let j = 0; j < k; j++) acc += ws[j]; u0 = .03 + acc / tot * .94; u1 = .03 + (acc + ws[k]) / tot * .94 - .01; }
+      else { u0 = .03 + k / n * .94; u1 = u0 + .94 / n - .008; }
+      const p = [quadPt(K, u0, v0), quadPt(K, u1, v0), quadPt(K, u1, v1), quadPt(K, u0, v1)];
+      c.fillStyle = '#1c1d20'; poly(c, p); c.fill();
+      c.strokeStyle = 'rgba(255,170,90,.13)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(p[0][0], p[0][1]); c.lineTo(p[1][0], p[1][1]); c.stroke();
+    }
+  });
+}
+
+// ---------- screen drawing ----------
+const s = document.getElementById('scr').getContext('2d');
+function font(sz, w = 700, fam = 'Osw') { return `${w} ${sz}px ${fam}`; }
+function txt(str, x, y, sz, o = {}) {
+  s.save(); s.font = font(sz, o.w ?? 700, o.f ?? 'Osw'); s.fillStyle = o.c ?? WHITE; s.textAlign = o.al ?? 'center'; s.textBaseline = 'alphabetic';
+  if (o.ls) s.letterSpacing = o.ls + 'px';
+  s.globalAlpha *= o.a ?? 1; s.fillText(str, x, y); s.restore();
+}
+function tw(str, sz, w = 700, f = 'Osw', ls = 0) { s.save(); s.font = font(sz, w, f); if (ls) s.letterSpacing = ls + 'px'; const m = s.measureText(str).width; s.restore(); return m; }
+// pieces: [[text, color, size, weight]] laid out on one baseline; returns x positions
+function pieces(arr, x, y, al = 'center', a = 1, measureOnly = false) {
+  const ws = arr.map(p => tw(p[0], p[2], p[3] ?? 700));
+  const total = ws.reduce((q, v) => q + v, 0);
+  let cx = al === 'center' ? x - total / 2 : al === 'right' ? x - total : x;
+  const xs = [];
+  arr.forEach((p, i) => { xs.push(cx); if (!measureOnly) txt(p[0], cx, y, p[2], { c: p[1], al: 'left', w: p[3] ?? 700, a: (p[4] ?? 1) * a }); cx += ws[i]; });
+  return { xs, ws, total, x0: xs[0] };
+}
+// draw with a landing transform around (cx, cy)
+function withLand(L, cx, cy, fn, extraA = 1) {
+  if (!L) return; s.save(); s.globalAlpha *= L.a * extraA; s.translate(cx, cy + L.dy); s.scale(L.s, L.s); s.translate(-cx, -cy); fn(); s.restore();
+}
+function rrect(x, y, w, h, r) { s.beginPath(); s.roundRect(x, y, w, h, r); }
+function panel(x, y, w, h, o = {}) {
+  s.save(); s.globalAlpha *= o.a ?? 1;
+  rrect(x, y, w, h, o.r ?? 14); s.fillStyle = o.fill ?? 'rgba(255,255,255,.025)'; s.fill();
+  s.lineWidth = o.lw ?? 2; s.strokeStyle = o.c ?? LINE; s.stroke();
+  // corner ticks
+  s.strokeStyle = o.tick ?? 'rgba(200,255,46,.55)'; s.lineWidth = 2; const k = 14;
+  [[x, y, 1, 1], [x + w, y, -1, 1], [x + w, y + h, -1, -1], [x, y + h, 1, -1]].forEach(([px, py, sx, sy]) => { s.beginPath(); s.moveTo(px + sx * k, py); s.lineTo(px, py); s.lineTo(px, py + sy * k); s.stroke(); });
+  s.restore();
+}
+// outlined panel that assembles: edges draw in over [t0, t0+d]
+function panelBuild(t, t0, x, y, w, h, o = {}) {
+  const p = eio(seg(t, t0, t0 + (o.d ?? .35))); if (p <= 0) return 0;
+  s.save(); s.globalAlpha *= o.a ?? 1;
+  const per = 2 * (w + h); s.setLineDash([per * p, per]);
+  rrect(x, y, w, h, o.r ?? 14); s.lineWidth = o.lw ?? 2; s.strokeStyle = o.c ?? LINE; s.stroke(); s.setLineDash([]);
+  s.globalAlpha *= seg(t, t0 + .15, t0 + .45); s.fillStyle = o.fill ?? 'rgba(255,255,255,.03)'; rrect(x, y, w, h, o.r ?? 14); s.fill();
+  s.restore();
+  if (p >= 1) panel(x, y, w, h, { ...o, fill: 'rgba(0,0,0,0)' });
+  return p;
+}
+function car(x, y, w, col = WHITE, a = 1) { // side silhouette, (x,y) = rear bottom, facing right
+  const h = w * .36; s.save(); s.globalAlpha *= a; s.translate(x, y); s.scale(w / 100, w / 100);
+  s.beginPath(); s.moveTo(2, -8); s.lineTo(2, -18); s.quadraticCurveTo(4, -24, 14, -25); s.lineTo(28, -27); s.quadraticCurveTo(38, -40, 54, -40); s.lineTo(66, -40); s.quadraticCurveTo(76, -39, 84, -28); s.lineTo(94, -25); s.quadraticCurveTo(99, -23, 99, -16); s.lineTo(99, -8); s.closePath();
+  s.fillStyle = col; s.fill();
+  s.fillStyle = CH; s.beginPath(); s.moveTo(33, -28); s.quadraticCurveTo(41, -37, 53, -37); s.lineTo(58, -37); s.lineTo(58, -28); s.closePath(); s.fill();
+  s.beginPath(); s.moveTo(61, -37); s.lineTo(66, -37); s.quadraticCurveTo(73, -36, 79, -28); s.lineTo(61, -28); s.closePath(); s.fill();
+  [24, 78].forEach(cx => { s.fillStyle = CH; s.beginPath(); s.arc(cx, -8, 9.5, 0, 7); s.fill(); s.fillStyle = col; s.beginPath(); s.arc(cx, -8, 6.5, 0, 7); s.fill(); s.fillStyle = CH; s.beginPath(); s.arc(cx, -8, 2.5, 0, 7); s.fill(); });
+  s.restore(); return h;
+}
+function bracket(x0, x1, y, col, a = 1, up = true) {
+  if (x1 - x0 < 2) return; s.save(); s.globalAlpha *= a; s.strokeStyle = col; s.lineWidth = 3; const d = up ? 16 : -16;
+  s.beginPath(); s.moveTo(x0, y + d); s.lineTo(x0, y); s.lineTo(x1, y); s.lineTo(x1, y + d); s.stroke(); s.restore();
+}
+function cursorShape(x, y, click) {
+  s.save(); s.translate(x, y);
+  if (click > 0 && click < 1) { s.strokeStyle = LIME; s.globalAlpha = 1 - click; s.lineWidth = 3; s.beginPath(); s.arc(0, 0, 10 + 46 * eo(click), 0, 7); s.stroke(); s.globalAlpha = 1; }
+  const k = click > 0 && click < .25 ? .86 : 1; s.scale(1.5 * k, 1.5 * k);
+  s.beginPath(); s.moveTo(0, 0); s.lineTo(0, 30); s.lineTo(8, 23); s.lineTo(13, 34); s.lineTo(18, 32); s.lineTo(13, 21); s.lineTo(23, 21); s.closePath();
+  s.fillStyle = LIME; s.fill(); s.strokeStyle = '#0b0c0d'; s.lineWidth = 2; s.stroke(); s.restore();
+}
+// cursor keyframes: [arrive time, x, y, click]
+const CUR = [
+  [6.20, 1500, 860, 0], [6.95, 0, 0, 1, 'q'],
+  [11.95, 800, 860, 0], [12.50, 360, 300, 1], [12.95, 560, 590, 0], [13.85, 1150, 300, 1], [14.25, 700, 730, 0],
+  [21.40, 800, 860, 0], [22.00, 1300, 215, 1], [22.70, 1450, 360, 0],
+  [53.30, 1300, 900, 0], [54.18, 1010, 790, 1], [54.55, 1180, 880, 0],
+];
+const CURVIS = [[6.2, 7.62], [11.95, 14.7], [21.4, 23.1], [53.3, 54.7]];
+let qPos = [0, 0];
+function cursorAt(t) {
+  let vis = 0; for (const [a, b] of CURVIS) vis = Math.max(vis, Math.min(seg(t, a, a + .15), 1 - seg(t, b - .2, b)));
+  if (vis <= 0) return;
+  let x = CUR[0][1], y = CUR[0][2], click = -1;
+  for (let i = 0; i < CUR.length; i++) {
+    const k = CUR[i]; const kx = k[4] === 'q' ? qPos[0] : k[1], ky = k[4] === 'q' ? qPos[1] : k[2];
+    const prev = i ? CUR[i - 1] : k; const px = prev[4] === 'q' ? qPos[0] : prev[1], py = prev[4] === 'q' ? qPos[1] : prev[2];
+    const t0 = Math.max(k[0] - .5, i ? prev[0] : 0);
+    if (t >= k[0]) { x = kx; y = ky; if (k[3]) { const c = (t - k[0]) / .45; if (c < 1) click = c; } }
+    else if (t >= t0) { const p = eio(seg(t, t0, k[0])); x = lerp(px, kx, p); y = lerp(py, ky, p) - Math.sin(p * Math.PI) * 40; break; }
+    else break;
+  }
+  s.save(); s.globalAlpha *= vis; cursorShape(x, y, click); s.restore();
+}
+
+function chrome(t) {
+  s.fillStyle = CH; s.fillRect(0, 0, W, H);
+  // faint dot grid
+  s.fillStyle = 'rgba(255,255,255,.035)';
+  for (let x = 40; x < W; x += 40) for (let y = 80; y < H; y += 40) s.fillRect(x, y, 2, 2);
+  s.fillStyle = '#101113'; s.fillRect(0, 0, W, 46);
+  s.strokeStyle = '#26292d'; s.lineWidth = 2; s.beginPath(); s.moveTo(0, 46); s.lineTo(W, 46); s.stroke();
+  ['#3a3d42', '#3a3d42', '#3a3d42'].forEach((c, i) => { s.fillStyle = c; s.beginPath(); s.arc(28 + i * 22, 23, 6, 0, 7); s.fill(); });
+  txt('ADM JIZZAKH  ·  LINIYA RITMI', 110, 30, 17, { f: 'Mono', w: 500, c: '#70757c', al: 'left', ls: 2 });
+  const sec = Math.floor(t), clock = `08:${String(14 + Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+  txt('SMENA 1   ' + clock, W - 30, 30, 17, { f: 'Mono', w: 500, c: '#70757c', al: 'right', ls: 2 });
+  s.fillStyle = LIME; s.globalAlpha = .5 + .5 * Math.sin(t * 6); s.beginPath(); s.arc(W - 300, 23, 5, 0, 7); s.fill(); s.globalAlpha = 1;
+}
+
+// ---------- sections ----------
+function S1(t) {
+  if (t > 7.9) return;
+  const xo = -260 * eio(seg(t, 7.58, 7.84)), A = out(t, 7.58, .26);
+  s.save(); s.translate(xo, 0); s.globalAlpha *= A;
+  // beat 1: 40 TA / AVTOMOBIL, then shrinks into the pinned order tag
+  if (t < 3.95) {
+    const m = eio(seg(t, 3.5, 3.85)); const cx = lerp(800, 1355, m), cy = lerp(470, 118, m), sc = lerp(1, .2, m);
+    s.save(); s.globalAlpha *= 1 - seg(t, 3.72, 3.88); s.translate(cx, cy); s.scale(sc, sc); s.translate(-800, -470);
+    const r = pieces([['40', LIME, 340], [' TA', WHITE, 340]], 800, 500, 'center', 1, true);
+    withLand(land(t, 1.23), 800, 400, () => txt('40', r.xs[0], 500, 340, { c: LIME, al: 'left' }));
+    withLand(land(t, 1.47), 800, 400, () => txt(' TA', r.xs[1], 500, 340, { al: 'left' }));
+    withLand(land(t, 1.61), 800, 640, () => txt('AVTOMOBIL', 800, 680, 150, { ls: 14 }));
+    s.restore();
+  }
+  // pinned order tag
+  const pa = seg(t, 3.74, 3.8);
+  if (pa > 0) {
+    const pr = seg(t, 3.74, 4.05); // printer: reveal top->bottom in steps
+    s.save(); s.beginPath(); s.rect(1150, 64, 420, 12 + 110 * Math.floor(pr * 6) / 6); s.clip();
+    panel(1160, 70, 390, 100, { c: LIME, fill: 'rgba(200,255,46,.06)' });
+    txt('BUYURTMA', 1182, 100, 16, { f: 'Mono', w: 600, c: LIME, al: 'left', ls: 3 });
+    pieces([['40 TA', LIME, 46], [' AVTOMOBIL', WHITE, 46]], 1182, 154, 'left');
+    s.restore();
+  }
+  // beat 2: 675 SONIYA (centre), slides left at "va"
+  if (t >= 3.99) {
+    const m = eio(seg(t, 5.5, 5.85)); const cx = lerp(800, 430, m), sc = lerp(1, .6, m), cy = lerp(0, 40, m);
+    s.save(); s.translate(cx, 470 + cy); s.scale(sc, sc); s.translate(-800, -470); s.globalAlpha *= lerp(1, .7, m);
+    withLand(land(t, 3.99), 800, 420, () => txt('675', 800, 560, 400));
+    withLand(land(t, 5.0), 800, 680, () => txt('SONIYA', 800, 715, 120, { ls: 12, c: '#d8d8d4' }));
+    s.restore();
+  }
+  // beat 3: 574 SONIYA?
+  if (t >= 6.0) {
+    s.save(); s.globalAlpha *= seg(t, 5.9, 6.05); s.strokeStyle = 'rgba(200,255,46,.35)'; s.lineWidth = 2; s.beginPath(); s.moveTo(745, 250); s.lineTo(745, 760); s.stroke(); s.restore();
+    withLand(land(t, 6.0), 1150, 420, () => txt('574', 1150, 575, 380, { c: LIME }));
+    const r = pieces([['SONIYA', WHITE, 120], ['?', LIME, 120]], 1150, 715, 'center', 1, true);
+    withLand(land(t, 6.6), 1150, 680, () => { txt('SONIYA', r.xs[0], 715, 120, { al: 'left' }); txt('?', r.xs[1], 715, 120, { c: LIME, al: 'left' }); });
+    qPos = [r.xs[1] + r.ws[1] / 2 + 4, 742];
+    const u = eo(seg(t, 6.95, 7.25));
+    if (u > 0) { s.fillStyle = LIME; s.fillRect(r.xs[1] - 6, 738, (r.ws[1] + 12) * u, 9); }
+  }
+  s.restore();
+}
+
+// S2 positions
+const CA = [160, 205, 540, 140], CB = [900, 205, 540, 140];
+const FR = { cx: 560, num: 590, bar: 622, den: 728, x0: 380, x1: 740, resX: 800 };
+const MX = 760, LY = 610, CW = 230;
+function cars(t, T1, T2, G, col2 = WHITE) { // returns front positions
+  const v = G / (T2 - T1); const tau = .28;
+  let f1 = t <= T2 ? MX + v * (t - T1) : MX + G + v * tau * (1 - Math.exp(-(t - T2) / tau));
+  return [f1, f1 - G];
+}
+function line(t, x0, x1, a = 1) {
+  s.save(); s.globalAlpha *= a;
+  s.fillStyle = '#2b2e33'; s.fillRect(x0, LY, x1 - x0, 14);
+  s.fillStyle = WHITE; s.fillRect(x0, LY, x1 - x0, 3);
+  s.fillStyle = '#4a4e55';
+  const off = (t * 120) % 40; for (let x = x0 + off; x < x1 - 6; x += 40) { s.beginPath(); s.arc(x, LY + 26, 7, 0, 7); s.fill(); }
+  s.restore();
+}
+function marker(a, lbl = 'CHIQISH') {
+  s.save(); s.globalAlpha *= a; s.strokeStyle = LIME; s.lineWidth = 4; s.setLineDash([12, 8]);
+  s.beginPath(); s.moveTo(MX, 470); s.lineTo(MX, LY + 50); s.stroke(); s.setLineDash([]);
+  s.fillStyle = LIME; s.beginPath(); s.moveTo(MX - 12, 462); s.lineTo(MX + 12, 462); s.lineTo(MX, 478); s.closePath(); s.fill();
+  txt(lbl, MX, 450, 20, { f: 'Mono', w: 700, c: LIME, ls: 4 });
+  s.restore();
+}
+function S2(t) {
+  if (t < 7.6 || t > 20.75) return;
+  const A = out(t, 20.42, .3), xo = -220 * eio(seg(t, 20.42, 20.72));
+  s.save(); s.globalAlpha *= A; s.translate(xo, 0);
+  // title
+  withLand(land(t, 7.76), 800, 130, () => pieces([['Takt Time', WHITE, 104], ['  (TT)', LIME, 104]], 800, 165));
+  const F = 1 - seg(t, 16.5, 16.85); // the formula block fades after its hold
+  // symbolic formula, left-to-right reveal
+  if (t > 8.45) {
+    const p = eio(seg(t, 8.45, 9.6));
+    s.save(); s.globalAlpha *= F; s.beginPath(); s.rect(0, 380, 160 + 1300 * p, 80); s.clip();
+    pieces([['TT', LIME, 52, 700], [' = (Sof reja vaqti ', WHITE, 52, 500], ['× 60', GREY, 52, 500], [')  ÷  ', GREY, 52, 500], ['Xaridor talabi', WHITE, 52, 500]], 800, 440);
+    s.restore();
+  }
+  // cards
+  const cardIn = (t0, from) => { const p = spring(t - t0, 16, .7); return { p, dx: from * (1 - p) }; };
+  [[CA, 11.81, -1, 'SOF REJA VAQTI', '450', ' daqiqa'], [CB, 13.28, 1, 'XARIDOR TALABI', '40', ' ta avtomobil']].forEach(([R, t0, dir, lb, v, u]) => {
+    if (t < t0) return; const { dx } = cardIn(t0, dir * 260);
+    s.save(); s.globalAlpha *= F * seg(t, t0, t0 + .12); s.translate(dx, 0);
+    panelBuild(t, t0, R[0], R[1], R[2], R[3], { c: '#4a4f56', d: .3 });
+    txt(lb, R[0] + 26, R[1] + 36, 17, { f: 'Mono', w: 600, c: GREY, al: 'left', ls: 3 });
+    pieces([[v, LIME, 74], [u, WHITE, 52, 500]], R[0] + 26, R[1] + 112, 'left');
+    s.restore();
+  });
+  // numeric fraction
+  if (t > 12.15) {
+    s.save(); s.globalAlpha *= seg(t, 12.15, 12.35);
+    const bp = eio(seg(t, 12.15, 12.45));
+    // bar (becomes the assembly line)
+    const L2 = eio(seg(t, 16.55, 17.0));
+    const bx0 = lerp(lerp(FR.cx, FR.x0, bp), 120, L2), bx1 = lerp(lerp(FR.cx, FR.x1, bp), 1480, L2), by = lerp(FR.bar, LY, L2);
+    if (L2 <= 0) { s.fillStyle = WHITE; s.fillRect(bx0, by - 3, bx1 - bx0, 6); }
+    else if (L2 < 1) { s.fillStyle = WHITE; s.fillRect(bx0, by - 3 * (1 - L2), bx1 - bx0, 6 - 3 * L2); }
+    s.globalAlpha *= F;
+    const num = pieces([['450', WHITE, 100], [' × 60', WHITE, 100]], FR.cx, FR.num, 'center', 1, true);
+    txt(' × 60', num.xs[1], FR.num, 100, { al: 'left' });
+    const slot = (x, y, w, t0) => { if (t < t0) { s.save(); s.setLineDash([10, 8]); s.strokeStyle = 'rgba(200,255,46,.6)'; s.lineWidth = 2; rrect(x - 8, y - 88, w + 16, 100, 10); s.stroke(); s.restore(); } };
+    slot(num.xs[0], FR.num, num.ws[0], 12.95);
+    const dw = tw('40', 100); slot(FR.cx - dw / 2, FR.den, dw, 14.15);
+    // flying values
+    const fly = (t0, t1, from, to, str) => {
+      if (t < t0) return; const p = eio(seg(t, t0, t1));
+      const x = lerp(from[0], to[0], p), y = lerp(from[1], to[1], p) - Math.sin(p * Math.PI) * 60, sz = lerp(74, 100, p);
+      txt(str, x, y, sz, { al: 'left', c: p < 1 ? LIME : WHITE });
+    };
+    fly(12.55, 12.95, [CA[0] + 26, CA[1] + 112], [num.xs[0], FR.num], '450');
+    fly(13.9, 14.15, [CB[0] + 26, CB[1] + 112], [FR.cx - dw / 2, FR.den], '40');
+    // result
+    withLand(land(t, 14.3), 1050, 600, () => {
+      txt('=', FR.resX + 20, 660, 110, { c: GREY, w: 500 });
+      txt('675', FR.resX + 90, 700, 240, { c: LIME, al: 'left' });
+      txt('soniya/avtomobil', FR.resX + 96, 770, 40, { w: 500, c: '#cfcfca', al: 'left' });
+    });
+    s.restore();
+  }
+  // assembly line + cars
+  if (t > 16.55) {
+    const a = seg(t, 16.9, 17.05);
+    line(t, 120, 1480, a); marker(seg(t, 16.75, 17.0));
+    const [f1, f2] = cars(t, 17.05, 18.05, 440);
+    const ca = seg(t, 16.6, 16.85);
+    car(f2 - CW, LY, CW, WHITE, ca); car(f1 - CW, LY, CW, WHITE, ca);
+    // bracket grows from the marker after car 1 crosses
+    if (t > 17.05) {
+      const xa = Math.max(MX, f2), xb = f1;
+      bracket(xa, xb, 520, LIME, 1, false);
+      const la = land(t, 17.3);
+      withLand(la, (f1 + f2) / 2, 440, () => pieces([['11', LIME, 96], [' daqiqa ', WHITE, 96, 500], ['15', LIME, 96], [' soniya', WHITE, 96, 500]], Math.min(1150, Math.max(450, (f1 + f2) / 2)), 395));
+    }
+    txt('1 ta avtomobil  ·  har 675 soniyada', 800, 760, 40, { w: 500, c: GREY, a: seg(t, 17.6, 17.9) });
+  }
+  s.restore();
+}
+
+// S3 / S4 shared strip geometry
+const SX = 80, SW = 1440, SY = 430, SH = 90;
+const STOPS = [[.16, .21], [.44, .48], [.71, .77]]; // 15 %
+function greenPieces() { const r = []; let a = 0; STOPS.forEach(([b, e]) => { r.push([a, b]); a = e; }); r.push([a, 1]); return r; }
+function S3(t) {
+  if (t < 20.45 || t > 29.75) return;
+  const A = out(t, 29.3, .3);
+  // order card (printer, then perfectly still)
+  {
+    const pr = seg(t, 20.62, 20.98); if (pr > 0) {
+      s.save(); s.globalAlpha *= A; s.beginPath(); s.rect(60, 60, 600, 20 + 200 * Math.floor(pr * 8) / 8); s.clip();
+      const glow = Math.max(0, 1 - Math.abs(t - 28.75) / .45);
+      panel(80, 80, 560, 170, { c: glow > 0 ? `rgba(200,255,46,${.6 + .4 * glow})` : 'rgba(200,255,46,.6)', lw: 2 + 3 * glow, fill: 'rgba(200,255,46,.05)' });
+      txt('BUYURTMA', 108, 120, 18, { f: 'Mono', w: 600, c: LIME, al: 'left', ls: 4 });
+      pieces([['40 TA', LIME, 76], [' AVTOMOBIL', WHITE, 76]], 108, 215, 'left');
+      s.restore();
+    }
+  }
+  s.save(); s.globalAlpha *= A;
+  // uptime field
+  if (t > 21.2) {
+    panelBuild(t, 21.2, 960, 80, 560, 220, { c: '#4a4f56' });
+    const ul = Math.max(0, 1 - Math.abs(t - 25.1) / .6);
+    txt('UPTIME', 990, 122, 22, { f: 'Mono', w: 700, c: ul > 0 ? LIME : GREY, al: 'left', ls: 5, a: seg(t, 21.35, 21.5) });
+    if (ul > 0) { s.fillStyle = LIME; s.globalAlpha *= ul; s.fillRect(990, 132, 110, 4); s.globalAlpha /= ul; }
+    const p = eio(seg(t, 22.05, 22.6)); const v = Math.round(lerp(100, 85, p));
+    const done = p >= 1;
+    s.save(); s.beginPath(); s.rect(962, 136, 556, 162); s.clip();
+    const yj = done ? 0 : Math.sin(p * Math.PI * 7) * 6 * (1 - p);
+    txt(v + '%', 1500, 282 + yj, 190, { c: done ? LIME : WHITE, al: 'right', a: seg(t, 21.4, 21.6) });
+    s.restore();
+    if (done) { const k = 1 - seg(t, 22.6, 22.9); if (k > 0) { s.save(); s.globalAlpha *= k * .5; s.strokeStyle = LIME; s.lineWidth = 6; rrect(960 - 8 * (1 - k), 80 - 8 * (1 - k), 560 + 16 * (1 - k), 220 + 16 * (1 - k), 16); s.stroke(); s.restore(); } }
+  }
+  // shift timeline
+  if (t > 21.0) {
+    const g = eio(seg(t, 21.0, 21.55));
+    txt('SMENA  ·  450 DAQIQA', SX, SY - 22, 18, { f: 'Mono', w: 600, c: GREY, al: 'left', ls: 3, a: seg(t, 21.0, 21.2) });
+    // outline of full shift
+    s.strokeStyle = '#4a4f56'; s.lineWidth = 2; s.strokeRect(SX, SY, SW * g, SH);
+    const J = eio(seg(t, 26.2, 26.62)); // join
+    const gp = greenPieces(); let acc = 0;
+    gp.forEach(([a, b]) => {
+      const x0 = lerp(a, acc, J), w = (b - a);
+      s.fillStyle = LIME; const xs = SX + SW * x0, xe = Math.min(SX + SW * g, SX + SW * (x0 + w));
+      if (xe > xs) s.fillRect(xs, SY + 4, xe - xs - (J < 1 ? 0 : 0), SH - 8);
+      acc += w;
+    });
+    // ticks
+    for (let i = 0; i <= 10; i++) { s.fillStyle = '#4a4f56'; s.fillRect(SX + SW * i / 10 - 1, SY + SH + 6, 2, i % 5 ? 10 : 18); }
+    txt('0', SX, SY + SH + 50, 22, { f: 'Mono', w: 500, c: GREY, a: seg(t, 21.2, 21.4) });
+    txt('450 daq', SX + SW, SY + SH + 50, 22, { f: 'Mono', w: 500, c: GREY, a: seg(t, 21.4, 21.6) });
+    // magenta stops
+    const ma = seg(t, 22.8, 22.95) * (1 - seg(t, 26.0, 26.22));
+    if (ma > 0) {
+      const fl = t < 23.1 ? (Math.floor(t * 30) % 2 ? .45 : 1) : 1;
+      const hk = 1 - eio(seg(t, 26.0, 26.22));
+      STOPS.forEach(([a, b]) => { s.fillStyle = MAG; s.globalAlpha = A * ma * fl; s.fillRect(SX + SW * a, SY + 4 + (SH - 8) * (1 - hk) / 2, SW * (b - a), (SH - 8) * hk); });
+      s.globalAlpha = A * ma * seg(t, 23.0, 23.2);
+      s.strokeStyle = MAG; s.lineWidth = 2;
+      STOPS.forEach(([a, b]) => { const cx = SX + SW * (a + b) / 2; s.beginPath(); s.moveTo(cx, SY + SH + 4); s.lineTo(cx, SY + SH + 60); s.lineTo(800, SY + SH + 92); s.stroke(); });
+      withLand(land(t, 23.0), 800, 680, () => pieces([['To‘xtashlar', MAG, 64], ['  ·  15%', MAG, 64, 500]], 800, 700));
+      s.globalAlpha = A;
+    }
+    // lost 15 % area after the join
+    if (J > 0) {
+      s.save(); s.globalAlpha *= J; s.setLineDash([10, 8]); s.strokeStyle = 'rgba(255,45,138,.55)'; s.lineWidth = 2;
+      s.strokeRect(SX + SW * .85 + 4, SY + 6, SW * .15 - 8, SH - 12); s.setLineDash([]);
+      txt('−15%', SX + SW * .925, SY + 62, 34, { c: 'rgba(255,45,138,.8)', w: 600 });
+      s.restore();
+    }
+    // result after the flash
+    if (t > 26.66) {
+      withLand(land(t, 26.68), 700, 660, () => pieces([['85%', LIME, 120], ['  ishlash vaqti  ≈ 382,5 daqiqa', WHITE, 56, 500]], 800, 700));
+      s.save(); s.globalAlpha *= seg(t, 26.7, 26.9); s.strokeStyle = LIME; s.lineWidth = 3;
+      bracket(SX, SX + SW * .85, SY - 8, LIME, 1, true); s.restore();
+    }
+  }
+  s.restore();
+  cursorAt(t);
+}
+
+const MK = 40, GX = () => SX + SW * .85; // strip end after the join
+function S4(t) {
+  if (t < 29.25 || t > 45.2) return;
+  const A = out(t, 44.92, .28);
+  s.save(); s.globalAlpha *= A;
+  withLand(land(t, 29.5), 800, 130, () => pieces([['Actual Takt Time', WHITE, 96], ['  (ATT)', LIME, 96]], 800, 160));
+  const W85 = SW * .85, gi = 19, gx0 = SX + W85 * gi / MK, gx1 = SX + W85 * (gi + 1) / MK;
+  if (t < 32.3) {
+    const z = eio(seg(t, 31.15, 32.0)), Z = Math.pow(14, z);
+    const gcx = (gx0 + gx1) / 2, gcy = SY + SH / 2;
+    const tx = lerp(gcx, 800, z), ty = lerp(gcy, 540, z);
+    s.save(); s.globalAlpha *= 1 - seg(t, 31.55, 31.95);
+    s.translate(tx, ty); s.scale(Z, Z); s.translate(-gcx, -gcy);
+    s.fillStyle = LIME; s.fillRect(SX, SY + 4, W85, SH - 8);
+    for (let k = 0; k < MK; k++) {
+      const tk = 29.9 + k * .027; if (t < tk) break;
+      const x = SX + W85 * (k + 1) / MK, p = eo(seg(t, tk, tk + .12));
+      s.fillStyle = CH; s.fillRect(x - 2, SY - 14 * p, 4, SH + 14 * p);
+      s.fillStyle = WHITE; s.beginPath(); s.arc(x, SY - 18 * p, 6 * p, 0, 7); s.fill();
+    }
+    s.restore();
+    if (t > 31.15) { // gap outline grows into the card
+      const R0 = [tx + (gx0 - gcx) * Z, ty + (SY - gcy) * Z, (gx1 - gx0) * Z, SH * Z];
+      const R1 = [110, 220, 1380, 640]; const m = eio(seg(t, 31.5, 32.0));
+      const R = R0.map((v, i) => lerp(v, R1[i], m));
+      s.save(); s.strokeStyle = LIME; s.lineWidth = 3; s.globalAlpha *= seg(t, 31.15, 31.3); rrect(R[0], R[1], R[2], R[3], 16 * m); s.stroke(); s.restore();
+    }
+  }
+  // result card
+  if (t >= 31.95 && t < 40.85) {
+    panel(110, 220, 1380, 640, { c: 'rgba(200,255,46,.7)', fill: 'rgba(200,255,46,.04)' });
+    txt('NATIJA  ·  1 TA AVTOMOBIL ORALIG‘I', 140, 262, 18, { f: 'Mono', w: 600, c: GREY, al: 'left', ls: 3 });
+    if (t > 32.2) {
+      const p = eio(seg(t, 32.2, 33.2)); s.save(); s.beginPath(); s.rect(0, 280, 140 + 1400 * p, 100); s.clip();
+      pieces([['ATT', LIME, 64], [' = TT × Uptime (%) ÷ 100', WHITE, 64, 500]], 800, 360); s.restore();
+    }
+    const L2 = [['675', WHITE, 104], [' × ', GREY, 104, 500], ['85', LIME, 104], [' ÷ 100', WHITE, 104, 500], [' = ', GREY, 104, 500], ['573,75', WHITE, 104]];
+    const r = pieces(L2, 800, 530, 'center', 1, true);
+    const at = [35.08, 36.55, 36.55, 36.95, 37.35, 37.35];
+    L2.forEach((p, i) => withLand(land(t, at[i]), r.xs[i] + r.ws[i] / 2, 490, () => txt(p[0], r.xs[i], 530, p[2], { c: p[1], w: p[3] ?? 700, al: 'left' })));
+    withLand(land(t, 38.3), 700, 700, () => {
+      const q = pieces([['≈ ', GREY, 200, 500], ['574', LIME, 250]], 690, 790, 'center');
+      txt('soniya/', q.x0 + q.total + 30, 730, 54, { w: 500, al: 'left' });
+      txt('avtomobil', q.x0 + q.total + 30, 790, 54, { w: 500, al: 'left' });
+    });
+  }
+  // match cut: two cars, same exit marker, faster rhythm
+  if (t >= 40.85) {
+    line(t, 120, 1480); marker(1);
+    const G2 = 440 * 573.75 / 675; // same line speed, shorter spacing
+    const [f1, f2] = cars(t, 41.2, 42.05, G2);
+    car(f2 - CW, LY, CW, WHITE); car(f1 - CW, LY, CW, WHITE);
+    if (t > 41.2) {
+      bracket(Math.max(MX, f2), f1, 520, LIME, 1, false);
+      withLand(land(t, 41.45), 1150, 440, () => pieces([['≈ ', GREY, 96, 500], ['9', LIME, 96], [' daqiqa ', WHITE, 96, 500], ['34', LIME, 96], [' soniya', WHITE, 96, 500]], Math.min(1120, Math.max(480, (f1 + f2) / 2)), 395));
+    }
+    if (t > 42.6) { // ghost of the TT spacing for comparison
+      const a = seg(t, 42.6, 42.9); s.save(); s.globalAlpha *= a * .8; s.setLineDash([8, 8]);
+      bracket(f2, f2 + 440, 700, GREY, 1, true); s.setLineDash([]);
+      txt('TT bilan: 11 daqiqa 15 soniya', f2 + 220, 760, 34, { w: 500, c: GREY });
+      s.restore();
+    }
+  }
+  s.restore();
+}
+
+function S5(t) {
+  if (t < 44.95) return;
+  const dim = 1 - .62 * seg(t, 54.6, 54.8);
+  const row = (y, t0, tag, lbl, val, pre, hiA) => {
+    if (t < t0 - .05) return;
+    s.save(); s.globalAlpha *= dim;
+    panelBuild(t, t0 - .05, 90, y, 1420, 170, { c: hiA > 0 ? `rgba(200,255,46,${.35 + .5 * hiA})` : '#4a4f56', d: .3 });
+    withLand(land(t, t0), 260, y + 85, () => {
+      txt(tag, 130, y + 118, 104, { c: LIME, al: 'left' });
+      txt(lbl, 130 + tw(tag, 104) + 26, y + 104, 46, { w: 500, al: 'left', c: '#e6e6e2' });
+    });
+    withLand(land(t, t0 + .25), 1300, y + 85, () => {
+      const r = pieces([[pre, GREY, 100, 500], [val, pre ? LIME : WHITE, 120], [' soniya', WHITE, 44, 500]], 1470, y + 128, 'right');
+    });
+    s.restore();
+  };
+  const h1 = seg(t, 45.9, 46.1) * (1 - seg(t, 48.1, 48.3)), h2 = seg(t, 48.3, 48.5);
+  withLand(land(t, 45.15), 800, 130, () => txt('QISQASI', 800, 160, 84, { ls: 18 }), dim);
+  row(220, 45.92, 'TT', '·  Xaridor talabiga mos ritm', '675', '', h1);
+  row(430, 48.30, 'ATT', '·  85% Uptime bilan kerakli ritm', '574', '≈ ', h2);
+  if (t > 49.27) txt('to‘xtashlar hisobga olingan', 130 + tw('ATT', 104) + 26, 430 + 148, 26, { f: 'Mono', w: 600, c: MAG, al: 'left', a: seg(t, 49.27, 49.45) * dim });
+  // counter
+  if (t > 52.9) {
+    const a = seg(t, 52.9, 53.1);
+    s.save(); s.globalAlpha *= a;
+    txt('LINIYA CHIQISHI', 800, 690, 20, { f: 'Mono', w: 700, c: GREY, ls: 5 });
+    const done = t >= 54.18; const k = done ? 1 + .18 * (1 - eo(seg(t, 54.18, 54.4))) : 1;
+    s.save(); s.translate(800, 790); s.scale(k, k); s.translate(-800, -790);
+    pieces([[done ? '40' : '39', done ? LIME : WHITE, 150], [' / 40', WHITE, 150, 500]], 800, 850);
+    s.restore(); s.restore();
+  }
+  // stamp
+  if (t > 54.8) {
+    const p = seg(t, 54.8, 54.94), sc = lerp(2.4, 1, eo(p)), sh = t < 55.1 ? Math.sin(t * 90) * 6 * (1 - seg(t, 54.94, 55.1)) : 0;
+    s.save(); s.globalAlpha *= clamp(p * 3); s.translate(800 + sh, 450); s.rotate(-.07); s.scale(sc, sc);
+    s.fillStyle = 'rgba(16,17,19,.82)'; rrect(-660, -130, 1320, 260, 18); s.fill();
+    s.strokeStyle = LIME; s.lineWidth = 12; rrect(-640, -112, 1280, 224, 14); s.stroke();
+    s.lineWidth = 3; rrect(-620, -92, 1240, 184, 10); s.stroke();
+    txt('REJA BAJARILDI', 0, 70, 190, { c: LIME, ls: 6 });
+    s.restore();
+  }
+}
+
+function flashA(t) { return t >= 26.62 ? Math.max(0, 1 - (t - 26.62) / .32) * (t < 26.66 ? (t - 26.62) / .04 : 1) : 0; }
+
+function drawScreen(t) {
+  chrome(t);
+  S1(t); S2(t); S3(t); S4(t); S5(t);
+  if (t < 20) cursorAt(t); if (t > 50) cursorAt(t);
+  const f = flashA(t);
+  if (f > 0) { s.fillStyle = LIME; s.globalAlpha = f; s.fillRect(0, 0, W, H); s.globalAlpha = 1; }
+  // scanline / panel texture
+  s.fillStyle = 'rgba(0,0,0,.06)'; for (let y = 0; y < H; y += 4) s.fillRect(0, y, W, 1);
+}
+
+// ---------- foreground: glass, spill, grain, vignette ----------
+const fg = document.getElementById('fg').getContext('2d');
+const grains = [0, 1, 2].map(i => { const c = document.createElement('canvas'); c.width = 540; c.height = 960; const x = c.getContext('2d'); const d = x.createImageData(540, 960); const r = rnd(31 + i); for (let k = 0; k < d.data.length; k += 4) { const v = r() * 255; d.data[k] = d.data[k + 1] = d.data[k + 2] = v; d.data[k + 3] = 255; } x.putImageData(d, 0, 0); return c; });
+function drawFg(t) {
+  fg.clearRect(0, 0, 1080, 1920);
+  // glass reflection
+  fg.save(); poly(fg, Q); fg.clip();
+  let g = fg.createLinearGradient(64, 600, 700, 1150); g.addColorStop(0, 'rgba(255,200,150,.07)'); g.addColorStop(.35, 'rgba(255,200,150,.015)'); g.addColorStop(.36, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  fg.fillStyle = g; fg.fillRect(0, 560, 1080, 640);
+  // blind shadow stripes faintly across the screen glass
+  fg.globalAlpha = .05; fg.translate(540, 640); fg.rotate(-.42); fg.fillStyle = '#000';
+  for (let i = -16; i < 16; i++) fg.fillRect(-1400, i * 92 + 58, 2800, 34);
+  fg.restore();
+  // screen light spill on keyboard / desk
+  const f = flashA(t);
+  g = fg.createRadialGradient(540, 1250, 50, 540, 1250, 700); g.addColorStop(0, `rgba(160,190,140,${.07 + .45 * f})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+  fg.save(); fg.globalCompositeOperation = 'lighter'; fg.fillStyle = g; fg.fillRect(0, 1150, 1080, 770);
+  if (f > 0) { g = fg.createRadialGradient(540, 880, 300, 540, 880, 1100); g.addColorStop(0, `rgba(200,255,46,${.30 * f})`); g.addColorStop(1, 'rgba(200,255,46,0)'); fg.fillStyle = g; fg.fillRect(0, 0, 1080, 1920); }
+  fg.restore();
+  // vignette
+  g = fg.createRadialGradient(540, 880, 500, 540, 900, 1250); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.55)');
+  fg.fillStyle = g; fg.fillRect(0, 0, 1080, 1920);
+  // grain
+  fg.save(); fg.globalAlpha = .045; fg.globalCompositeOperation = 'overlay'; fg.drawImage(grains[Math.floor(t * 24) % 3], 0, 0, 1080, 1920); fg.restore();
+}
+
+// ---------- subtitles ----------
+const SUBS = [
+  [0.25, 2.38, 'Reja bir xil — 40 ta avtomobil.', '40 ta', 1.23],
+  [2.44, 5.52, 'Unda nega ikki xil vaqt bor: 675 soniya', '675 soniya', 3.99],
+  [5.57, 7.62, 'va 574 soniya?', '574 soniya?', 6.0],
+  [7.76, 9.40, 'Takt Time xaridor talabiga mos', 'Takt Time', 7.76],
+  [9.43, 11.72, 'ishlab chiqarish ritmini ko‘rsatadi.', 'ritmini', 10.47],
+  [11.81, 15.05, '450 daqiqada 40 ta avtomobil chiqarish uchun', '450 daqiqada', 11.81],
+  [15.12, 16.45, 'liniyadan o‘rtacha', 'o‘rtacha', 15.77],
+  [16.49, 18.74, 'har 11 daqiqa 15 soniyada', '11 daqiqa 15 soniyada', 16.70],
+  [18.79, 20.45, 'bitta avtomobil chiqishi kerak.', 'bitta avtomobil', 18.79],
+  [20.61, 23.58, 'Endi liniya shu vaqtning 85 foizida ishlaydi,', '85 foizida', 22.11],
+  [23.62, 25.95, 'deb olaylik. Buni Uptime deymiz.', 'Uptime', 24.96],
+  [26.00, 27.28, 'Ishlash vaqti qisqardi.', 'qisqardi.', 26.65],
+  [27.33, 29.40, 'Buyurtma esa hamon 40 ta.', '40 ta.', 28.59],
+  [29.50, 31.62, 'Actual Takt Time liniya ishlayotgan paytda', 'Actual Takt Time', 29.50],
+  [31.66, 35.00, 'rejani bajarish uchun kerakli ritmni ko‘rsatadi.', 'ritmni', 33.92],
+  [35.08, 37.88, '675 soniyaning 85 foizi —', '85 foizi', 36.55],
+  [37.91, 40.18, 'taxminan 574 soniya.', '574 soniya.', 38.57],
+  [40.23, 43.18, 'Demak, har 9 daqiqa 34 soniyada', '9 daqiqa 34 soniyada', 41.09],
+  [43.22, 44.95, 'bitta avtomobil chiqishi kerak.', 'bitta avtomobil', 43.22],
+  [45.15, 48.25, 'Qisqasi, TT xaridor talabidan kelib chiqadi.', 'TT', 45.92],
+  [48.30, 50.88, 'ATT esa to‘xtashlarni hisobga olib,', 'ATT', 48.30],
+  [50.92, 52.72, 'liniya ishlaganda qanday ritmni', 'ritmni', 52.29],
+  [52.76, 54.30, 'ushlash kerakligini bildiradi.', 'ushlash', 52.76],
+];
+const sb = document.getElementById('sub').getContext('2d');
+const SUBY = 1610, SUBSZ = 50;
+function drawSub(t) {
+  sb.clearRect(0, 0, 1080, 1920);
+  const cur = SUBS.find(q => t >= q[0] - .05 && t < q[1] + .08); if (!cur) return;
+  const [a, b, str, key, kt] = cur;
+  const al = Math.min(seg(t, a - .05, a + .08), 1 - seg(t, b - .02, b + .08));
+  const ki = str.indexOf(key);
+  // split into words, mark key words
+  const words = []; let i = 0;
+  str.split(' ').forEach(w => { words.push({ w, k: i >= ki && i < ki + key.length }); i += w.length + 1; });
+  sb.font = font(SUBSZ, 700, 'Int'); const sp = sb.measureText(' ').width;
+  const maxW = 920; const lines = [[]]; let lw = 0;
+  words.forEach(o => { o.wd = sb.measureText(o.w).width; if (lw + o.wd > maxW && lines[lines.length - 1].length) { lines.push([]); lw = 0; } lines[lines.length - 1].push(o); lw += o.wd + sp; });
+  const lh = 66, y0 = SUBY - (lines.length - 1) * lh / 2;
+  const rise = 14 * (1 - eo(seg(t, a - .05, a + .12)));
+  sb.save(); sb.globalAlpha = al;
+  // backing
+  const widths = lines.map(L => L.reduce((q, o) => q + o.wd, 0) + sp * (L.length - 1));
+  const bw = Math.max(...widths) + 64, bh = lines.length * lh + 30;
+  sb.fillStyle = 'rgba(10,10,12,.62)'; sb.beginPath(); sb.roundRect(540 - bw / 2, y0 - lh / 2 - 22 + rise, bw, bh, 18); sb.fill();
+  const hk = seg(t, kt - .04, kt + .06), pop = 1 + .04 * Math.sin(Math.PI * seg(t, kt - .04, kt + .22));
+  lines.forEach((L, li) => {
+    let x = 540 - widths[li] / 2; const y = y0 + li * lh + 18 + rise;
+    L.forEach(o => {
+      sb.save();
+      if (o.k && hk > 0) { sb.translate(x + o.wd / 2, y - 18); sb.scale(pop, pop); sb.translate(-(x + o.wd / 2), -(y - 18)); sb.fillStyle = LIME; }
+      else sb.fillStyle = WHITE;
+      sb.font = font(SUBSZ, 700, 'Int'); sb.textBaseline = 'alphabetic'; sb.fillText(o.w, x, y); sb.restore();
+      x += o.wd + sp;
+    });
+  });
+  sb.restore();
+}
+
+// ---------- camera ----------
+function camAt(t) {
+  const p = eio(seg(t, 51.0, 56.0)), sc = 1 + .13 * p;
+  const breath = Math.sin(t * .7) * .0015; // near-locked camera
+  document.getElementById('cam').style.transform = `translate(0px, ${-20 * p}px) scale(${sc + breath})`;
+}
+
+window.seek = function (t) { t = Math.max(0, t); camAt(t); drawScreen(t); drawFg(t); drawSub(t); };
+document.fonts.load('700 40px Osw').then(() => document.fonts.load('500 40px Osw')).then(() => document.fonts.load('700 40px Int')).then(() => document.fonts.load('600 20px Mono')).then(() => document.fonts.ready).then(() => { drawDesk(); window.seek(0); window.ready = true; });
+</script></body></html>

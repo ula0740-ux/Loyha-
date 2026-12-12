@@ -1,0 +1,205 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Mittivoy</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{position:absolute;left:0;top:0}</style></head><body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+'use strict';
+const W = 1920, H = 1080, SC = 6, XF = .6, END = 60;
+const c = document.getElementById('c').getContext('2d');
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, p) => a + (b - a) * p;
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const eio = p => p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;   // gentle ease
+const eo = p => 1 - Math.pow(1 - p, 3);
+const IMG = [];
+const off = document.createElement('canvas'); off.width = W; off.height = H; const o = off.getContext('2d');
+const off2 = document.createElement('canvas'); off2.width = W; off2.height = H; const o2 = off2.getContext('2d');
+
+// ---- per-scene plan: camera window (centre u,v and width as a share of the panel), animated regions
+// regions: {u,v,r} in panel units (0..1)
+const PLAN = [
+  { cam: [[0, .52, .47, .94], [6, .6, .43, .78]], kitten: { u: .67, v: .45, r: .15 }, meow: 4.75 },
+  { cam: [[0, .44, .56, .9], [6, .56, .53, .86]], wheels: [{ u: .683, v: .72, r: .128 }], bob: 1, wind: 1, sway: 1 },
+  { cam: [[0, .45, .36, .58], [2.9, .47, .35, .56], [4.3, .74, .26, .6], [6, .75, .27, .58]], focus: [[0, .45, .38], [2.9, .45, .38], [4.0, .82, .17], [6, .82, .17]],
+    ears: { u: .45, v: .36, r: .26, t: .55 }, fly: { u: .82, v: .165, r: .17, patch: null, hover: 1, hz: 5.5 } },
+  { cam: [[0, .5, .52, 1], [6, .6, .6, .86]], sway: 1, settle: 1 },
+  { cam: [[0, .5, .5, .96], [6, .64, .6, .74]], lift: { u: .76, v: .8, r: .16, t: 3.6 }, sway: 1 },
+  { cam: [[0, .64, .72, .4], [3.5, .62, .62, .7], [6, .5, .48, 1]], fly: { u: .66, v: .74, r: .075, patch: [.14, -.02], amp: .45, hz: 1.4, slow: 1 }, tilt: { u: .73, v: .26, r: .11, t: 2.6 } },
+  { cam: [[0, .6, .78, .66], [6, .5, .42, .9]], water: { u0: .32, u1: 1, v0: .74, v1: 1 }, sway: 1 },
+  { cam: [[0, .36, .62, .58], [6, .52, .43, 1]], sun: { u: .95, v: .07 }, sway: 1, petals: 1 },
+  { cam: [[0, .62, .46, .86], [6, .73, .42, .66]], fly: { u: .89, v: .47, r: .075, patch: null, amp: .2, hz: 3, land: 1 }, sway: 1 },
+  { cam: [[0, .62, .45, .66], [6, .55, .42, 1]], sun: { u: .72, v: .42, warm: 1 }, away: { u: .835, v: .15, r: .045, patch: [-.12, .03] }, sway: 1 },
+];
+function camAt(p, lt) {
+  const k = p.cam; let a = k[0], b = k[k.length - 1];
+  for (let i = 1; i < k.length; i++) if (lt <= k[i][0]) { a = k[i - 1]; b = k[i]; break; }
+  const q = eio(seg(lt, a[0], b[0]));
+  let w = lerp(a[3], b[3], q), u = lerp(a[1], b[1], q), v = lerp(a[2], b[2], q);
+  const h = w * H / W; u = clamp(u, w / 2, 1 - w / 2); v = clamp(v, h / 2, 1 - h / 2);
+  return { u, v, w };
+}
+function setCam(ctx, img, cam, dx = 0, dy = 0) {
+  const P = img.width, s = W / (cam.w * P);
+  ctx.setTransform(s, 0, 0, s, W / 2 - cam.u * P * s + dx, H / 2 - cam.v * img.height * s + dy);
+  return { P, Ph: img.height, s };
+}
+// draw a transformed copy of a circular region with a feathered edge
+function region(img, cam, R, fn, opts = {}) {
+  o.setTransform(1, 0, 0, 1, 0, 0); o.clearRect(0, 0, W, H);
+  const g = setCam(o, img, cam); const cx = R.u * g.P, cy = R.v * g.Ph;
+  o.save(); o.translate(cx, cy); fn(o); o.translate(-cx, -cy);
+  if (opts.filter) o.filter = opts.filter;
+  o.drawImage(img, 0, 0); o.restore(); o.filter = 'none';
+  // mask
+  o.setTransform(1, 0, 0, 1, 0, 0); o.globalCompositeOperation = 'destination-in';
+  const sx = W / 2 + (cx - cam.u * g.P) * g.s, sy = H / 2 + (cy - cam.v * g.Ph) * g.s, rr = R.r * g.P * g.s;
+  const gr = o.createRadialGradient(sx, sy, rr * (opts.hard ?? .72), sx, sy, rr);
+  gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); o.fillStyle = gr; o.fillRect(0, 0, W, H);
+  o.globalCompositeOperation = 'source-over';
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha *= opts.a ?? 1; c.drawImage(off, 0, 0); c.restore();
+  return { sx, sy, rr };
+}
+// cover a region with a patch taken from an offset place (to hide the original before a moving copy is drawn)
+function patch(img, cam, R, d) { region(img, cam, R, x => x.translate(-d[0] * img.width, -d[1] * img.height), { hard: .55, filter: 'blur(3px)' }); }
+
+function drawScene(k, lt) {
+  const p = PLAN[k], img = IMG[k], cam = camAt(p, lt), P = img.width;
+  // gentle handheld float + bike bob
+  const dx = Math.sin(lt * .9 + k) * 4, dy = Math.cos(lt * .7 + k) * 3 + (p.bob ? Math.sin(lt * 9) * 2.5 : 0);
+  c.save(); setCam(c, img, cam, dx, dy);
+  if (p.focus) { // rack focus: blur everything, sharp circle around the focus target
+    c.filter = 'blur(7px)'; c.drawImage(img, 0, 0); c.filter = 'none';
+  } else c.drawImage(img, 0, 0);
+  c.restore();
+  const camD = { ...cam }; // regions use the same camera (float ignored: tiny)
+  if (p.sway) sway(img, cam, lt);
+  if (p.focus) {
+    const f = p.focus; let a = f[0], b = f[f.length - 1];
+    for (let i = 1; i < f.length; i++) if (lt <= f[i][0]) { a = f[i - 1]; b = f[i]; break; }
+    const q = eio(seg(lt, a[0], b[0])); const fu = lerp(a[1], b[1], q), fv = lerp(a[2], b[2], q);
+    region(img, camD, { u: fu, v: fv, r: .3 }, () => {}, { hard: .45 });
+  }
+  if (p.kitten) { // meow: a little squash-and-stretch
+    const d = lt - p.meow, b = d > 0 && d < .7 ? Math.sin(d / .7 * Math.PI) : 0;
+    const idle = Math.sin(lt * 2.2) * .008;
+    region(img, camD, p.kitten, x => { x.translate(0, p.kitten.r * P * .5); x.scale(1 - .03 * b + idle, 1 + .06 * b - idle); x.translate(0, -p.kitten.r * P * .5); });
+  }
+  if (p.ears) { const d = lt - p.ears.t, b = d > 0 ? Math.exp(-d * 3) * Math.sin(d * 18) : 0, up = d > 0 ? eo(clamp(d / .2)) : 0; region(img, camD, p.ears, x => { x.translate(0, p.ears.r * P * .6); x.scale(1 + .02 * up + .01 * b, 1 + .045 * up + .02 * b); x.translate(0, -p.ears.r * P * .6); }); }
+  if (p.tilt) { const ang = -.11 * eio(seg(lt, p.tilt.t, p.tilt.t + .7)) + Math.sin(lt * 1.3) * .01; region(img, camD, p.tilt, x => { x.translate(0, p.tilt.r * P * .5); x.rotate(ang); x.translate(0, -p.tilt.r * P * .5); }); }
+  if (p.lift) { const q = eio(seg(lt, p.lift.t, p.lift.t + .9)); region(img, camD, p.lift, x => { x.translate(0, -q * .025 * P); x.rotate(-q * .05); }); }
+  if (p.wheels) p.wheels.forEach(R => { // spin the wheel discs (with a little motion blur)
+    for (let j = 0; j < 2; j++) region(img, camD, R, x => x.rotate(lt * 7 + j * .04), { hard: .96, a: j ? .45 : 1 });
+  });
+  if (p.fly) flutter(img, camD, p.fly, lt);
+  if (p.away) awayFly(img, camD, p.away, lt);
+  if (p.water) water(img, cam, p.water, lt);
+  if (p.sun) sunRays(img, cam, p.sun, lt);
+  if (p.wind) wind(lt);
+  if (p.petals || p.wind) petals(lt, k);
+}
+function toScreen(img, cam, u, v) { const P = img.width, s = W / (cam.w * P); return [W / 2 + (u - cam.u) * P * s, H / 2 + (v - cam.v) * img.height * s, s * P]; }
+function flutter(img, cam, F, lt) {
+  if (F.hover) { const f = Math.abs(Math.sin(lt * F.hz * Math.PI)); region(img, cam, F, x => { x.translate(0, Math.sin(lt * 2.4) * .006 * img.width); x.rotate(Math.sin(lt * 1.7) * .05); x.scale(1.03 + .07 * f, 1.02 + .01 * f); }, { hard: .78 }); return; }
+  if (F.patch) patch(img, cam, { u: F.u, v: F.v, r: F.r * 1.12 }, F.patch);
+  let sx;
+  if (F.slow) sx = 1 - F.amp * (.5 + .5 * Math.cos(lt * F.hz * 2 * Math.PI));
+  else if (F.land) { const fast = lt < 1.6 ? 1 : Math.exp(-(lt - 1.6) * 1.5); sx = 1 - F.amp * Math.abs(Math.sin(lt * (3 + 9 * fast) * Math.PI)) * (.3 + .7 * fast); }
+  else sx = 1 - F.amp * Math.abs(Math.sin(lt * F.hz * Math.PI));
+  const bob = F.land || F.slow ? 0 : Math.sin(lt * 2.4) * .012;
+  region(img, cam, F, x => { x.translate(0, bob * img.width); x.scale(sx, 1); }, { hard: .8 });
+}
+function awayFly(img, cam, F, lt) { // the small sky butterfly drifts away over the sunset
+  patch(img, cam, { u: F.u, v: F.v, r: F.r * 1.2 }, F.patch);
+  const q = seg(lt, 1.8, 6), du = .1 * q + .015 * Math.sin(lt * 3), dv = -.07 * q + .01 * Math.sin(lt * 5);
+  const sx = 1 - .6 * Math.abs(Math.sin(lt * 4.5 * Math.PI));
+  region(img, cam, F, x => { x.translate(du * img.width, dv * img.height); x.scale(sx, 1); }, { hard: .8, a: 1 - seg(lt, 5.2, 6) });
+}
+function sway(img, cam, lt) { // foreground flowers: bottom band shifted in thin strips by a wind wave
+  const y0 = H * .78; c.save(); c.beginPath(); c.rect(0, y0, W, H - y0); c.clip();
+  const P = img.width, s = W / (cam.w * P);
+  for (let y = y0; y < H; y += 6) {
+    const k = (y - y0) / (H - y0), dxs = Math.sin(lt * 2.1 + y * .02) * 5 * k + Math.sin(lt * 1.3 + y * .007) * 4 * k;
+    c.save(); c.beginPath(); c.rect(0, y, W, 6.5); c.clip();
+    c.setTransform(s, 0, 0, s, W / 2 - cam.u * P * s + dxs, H / 2 - cam.v * img.height * s); c.drawImage(img, 0, 0); c.restore();
+  }
+  c.restore();
+}
+function rnd(x) { return () => { x = (x * 16807) % 2147483647; return x / 2147483647; }; }
+function water(img, cam, Wt, lt) {
+  const r = rnd(9); c.save(); c.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 90; i++) {
+    const u = lerp(Wt.u0, Wt.u1, r()), v = lerp(Wt.v0, Wt.v1, r()), ph = r() * 6.28, sp = .5 + r();
+    const [x, y, S] = toScreen(img, cam, u + ((lt * .012 * sp) % .05), v);
+    const a = Math.max(0, Math.sin(lt * 3 * sp + ph)); if (a < .5) continue;
+    const z = S / 1500 * (4 + 6 * r());
+    c.fillStyle = `rgba(255,255,240,${(a - .5) * 1.2})`; c.beginPath(); c.ellipse(x, y, z * 2.2, z * .5, 0, 0, 7); c.fill();
+  }
+  c.restore();
+}
+function sunRays(img, cam, S, lt) {
+  const [x, y, P] = toScreen(img, cam, S.u, S.v);
+  c.save(); c.globalCompositeOperation = 'screen'; c.translate(x, y); c.rotate(lt * .05);
+  for (let i = 0; i < 14; i++) {
+    c.rotate(Math.PI * 2 / 14); const a = .05 + .04 * Math.sin(lt * 1.5 + i * 1.7);
+    const g = c.createLinearGradient(0, 0, 1400, 0); g.addColorStop(0, `rgba(255,${S.warm ? 190 : 240},${S.warm ? 120 : 190},${a})`); g.addColorStop(1, 'rgba(255,230,180,0)');
+    c.fillStyle = g; c.beginPath(); c.moveTo(0, 0); c.lineTo(1400, -60); c.lineTo(1400, 60); c.closePath(); c.fill();
+  }
+  const g = c.createRadialGradient(0, 0, 0, 0, 0, 420); g.addColorStop(0, `rgba(255,${S.warm ? 200 : 245},${S.warm ? 140 : 210},.35)`); g.addColorStop(1, 'rgba(255,240,200,0)');
+  c.fillStyle = g; c.fillRect(-420, -420, 840, 840); c.restore();
+}
+function wind(lt) {
+  c.save(); c.globalCompositeOperation = 'screen'; c.lineCap = 'round';
+  for (let i = 0; i < 6; i++) {
+    const ph = (lt * .55 + i * .37) % 1, y = 300 + i * 90 + Math.sin(i * 3) * 60;
+    const x = lerp(W + 200, -600, ph), a = Math.sin(ph * Math.PI) * .35;
+    c.strokeStyle = `rgba(255,255,255,${a})`; c.lineWidth = 3; c.beginPath(); c.moveTo(x, y);
+    c.bezierCurveTo(x + 150, y - 30, x + 280, y + 30, x + 420, y - 10); c.stroke();
+  }
+  c.restore();
+}
+function petals(lt, k) {
+  const r = rnd(17 + k); c.save();
+  for (let i = 0; i < 26; i++) {
+    const sp = .5 + r(), ph = r(), y0 = r() * H, sz = 7 + r() * 9, pink = r() < .6;
+    const q = (lt * .09 * sp + ph) % 1, x = lerp(W + 60, -60, q), y = y0 + Math.sin(lt * 1.6 * sp + i) * 40 + q * 120;
+    c.save(); c.translate(x, y % H); c.rotate(lt * 2 * sp + i); c.globalAlpha = .75;
+    c.fillStyle = pink ? '#ffc4d8' : '#fffaf0'; c.beginPath(); c.ellipse(0, 0, sz, sz * .55, 0, 0, 7); c.fill(); c.restore();
+  }
+  c.restore();
+}
+// warm floating dust motes + soft vignette over everything
+function atmosphere(t) {
+  const r = rnd(5); c.save(); c.globalCompositeOperation = 'screen';
+  for (let i = 0; i < 40; i++) {
+    const x = (r() * W + t * 14 * (r() - .3)) % W, y = (r() * H - t * 9 * r() + H * 4) % H, z = 2 + r() * 5, a = .15 + .25 * Math.max(0, Math.sin(t * (.6 + r()) + i));
+    const g = c.createRadialGradient(x, y, 0, x, y, z * 3); g.addColorStop(0, `rgba(255,236,190,${a})`); g.addColorStop(1, 'rgba(255,236,190,0)'); c.fillStyle = g; c.fillRect(x - z * 3, y - z * 3, z * 6, z * 6);
+  }
+  c.restore();
+  const g = c.createRadialGradient(W / 2, H / 2, H * .45, W / 2, H / 2, H * 1.05); g.addColorStop(0, 'rgba(40,20,0,0)'); g.addColorStop(1, 'rgba(40,20,0,.32)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+}
+window.seek = function (t) {
+  t = clamp(t, 0, END - 1e-3);
+  c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
+  const k = Math.floor(t / SC), lt = t - k * SC;
+  drawScene(k, lt);
+  // soft cross-dissolve into the next scene
+  if (k < 9 && lt > SC - XF / 2) {
+    const a = eio(seg(lt, SC - XF / 2, SC + XF / 2));
+    o2.setTransform(1, 0, 0, 1, 0, 0); o2.drawImage(c.canvas, 0, 0);
+    c.setTransform(1, 0, 0, 1, 0, 0); drawScene(k + 1, lt - SC);
+    o.setTransform(1, 0, 0, 1, 0, 0); o.clearRect(0, 0, W, H); o.drawImage(c.canvas, 0, 0);
+    c.globalAlpha = 1; c.drawImage(off2, 0, 0); c.globalAlpha = a; c.drawImage(off, 0, 0); c.globalAlpha = 1;
+  } else if (k > 0 && lt < XF / 2) {
+    const a = eio(seg(lt, -XF / 2, XF / 2));
+    o2.setTransform(1, 0, 0, 1, 0, 0); o2.drawImage(c.canvas, 0, 0);
+    c.setTransform(1, 0, 0, 1, 0, 0); drawScene(k - 1, lt + SC); o.setTransform(1, 0, 0, 1, 0, 0); o.clearRect(0, 0, W, H); o.drawImage(c.canvas, 0, 0);
+    c.globalAlpha = 1; c.drawImage(off, 0, 0); c.globalAlpha = a; c.drawImage(off2, 0, 0); c.globalAlpha = 1;
+  }
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  atmosphere(t);
+  const fi = 1 - seg(t, 0, .6), fo = seg(t, END - 1.2, END);
+  if (fi + fo > 0) { c.fillStyle = '#000'; c.globalAlpha = Math.max(fi, fo); c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
+};
+Promise.all(Array.from({ length: 10 }, (_, i) => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.src = `panels/p${String(i + 1).padStart(2, '0')}.png`; })))
+  .then(a => { IMG.push(...a); window.seek(0); window.ready = true; });
+</script></body></html>
