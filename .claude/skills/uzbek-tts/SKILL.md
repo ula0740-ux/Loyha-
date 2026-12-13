@@ -50,6 +50,11 @@ Its settings are the default for every future Uzbek voice-over, so do not change
   - `seed` → v3, v4 and multilingual_v2.
   Probe any new parameter first and record the result.
 - Voice: Sarah `EXAVITQu4vr4xnSDxMaL` (female). Rachel, Matilda, Alice, Lily and Jessica scored ~100% on the same test.
+- **Character voices (cartoons), chosen by ear:**
+  - **Eshakvoy** (the donkey in a doppi), approved 2026-12-13: Callum `N2lVS1w4EtoT3dr4eOWO` on `eleven_v4` + uz. Each line is trimmed and then pitched with `rubberband=pitch=1.30:formant=shifted` to give a mischievous boy-donkey timbre. The character lives in the text through interjections and "?!", never by changing a word's letters.
+  - The user rejected the voice that Seedance (Higgsfield) generates itself as "not pure Uzbek". Keep only its lip timing, find the word starts with STT, and place the ElevenLabs lines on those times.
+  - Full pipeline: `video/karikatura/eshak/README.md`.
+- The current key lacks `voices_read` and `voice_generation` (401), so it cannot browse the voice library or design voices. Use premade voice IDs directly (Callum, Liam, Charlie and Will work for TTS) and shape the timbre with ffmpeg.
 - Pronunciation dictionaries: the current key lacks `pronunciation_dictionaries_write` (401). The local lexicon does the same job as alias rules and works on every model. Phoneme rules do not work on v3 anyway.
 
 ## 4. Quality control
