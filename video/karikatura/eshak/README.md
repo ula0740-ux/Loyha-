@@ -15,6 +15,11 @@ Illumination uslubidagi stilizatsiyalangan 3D karikatura qahramoni. Foydalanuvch
 - Bola-eshak tembri: jimlik kesiladi, keyin `rubberband=pitch=1.30:formant=shifted` (≈ +4.5 yarim ton).
 - Xarakter matnda: undovlar ("Hoy-hoy!", "Hmm...", "Voy-boʻ!"), "?!" bilan ajablanish. Soʻz harflari oʻzgarmaydi.
 - Har bir gap STT bilan tekshiriladi.
+- **Foydalanuvchi talabi (2026-12-13): ovozda yanada koʻproq xarakter boʻlsin.** Keyingi safar sinab koʻriladiganlar (variantlar quloq bilan tanlanadi):
+  - Gap ichidagi kayfiyat: hazilda tez va baland, shubhada sekin va past, hayratda keskin baland ton. Ton har gapda alohida sozlanadi: `rubberband` pitch 1.25–1.40, `atempo` 0.9–1.15.
+  - Hangrash ("hi-ho") gapning oxiriga yoki undovlarga qoʻshiladi, ElevenLabs SFX qisqa bo'lagi gap ostiga.
+  - Nafas olish, xixiklash, "pff", "e-e-e" kabi tovushlar SFX sifatida.
+  - ElevenLabs `voice_settings` (pastroq stability, yuqoriroq style) va `eleven_v3` audio teglar (`[mischievously]`, `[gasps]`, `[laughs]`) alohida sinaladi. v3 oʻzbekchani buzishi mumkin, shuning uchun STT va foydalanuvchi qulogʻi bilan tekshiriladi va baseline faqat tasdiqdan keyin oʻzgaradi.
 - Hikoyachi (narration) uchun asosiy ovoz Sarah boʻlib qoladi. Callum faqat Eshakvoy uchun.
 
 ## Ish tartibi
