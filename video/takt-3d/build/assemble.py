@@ -24,7 +24,8 @@ for i in range(9):
 lst = fit / 'list.txt'; lst.write_text(''.join(f"file 's{i+1}.mp4'\n" for i in range(9)))
 subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', str(lst), '-c', 'copy', str(fit / 'base.mp4')], check=True)
 subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(fit / 'base.mp4'), '-i', str(D / 'overlay.mov'), '-i', ORIG,
-                '-filter_complex', '[0:v][1:v]overlay=format=auto,format=yuv420p[v]', '-map', '[v]', '-map', '2:a',
+                '-i', str(D / 'overlay_end.mov'),
+                '-filter_complex', '[1:v]trim=end_frame=3780,setpts=PTS-STARTPTS[o1];[o1][3:v]concat=n=2:v=1:a=0[ov];[0:v][ov]overlay=format=auto,format=yuv420p[v]', '-map', '[v]', '-map', '2:a',
                 '-c:v', 'libx264', '-crf', '17', '-preset', 'slow', '-profile:v', 'high', '-movflags', '+faststart',
                 '-c:a', 'copy', '-t', '129', out], check=True)
 print('->', out, dur(out))
