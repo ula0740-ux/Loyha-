@@ -1,0 +1,687 @@
+{
+ "s1": {
+  "duration": 9.090612,
+  "words": [
+   {
+    "text": "Reja",
+    "start": 0,
+    "end": 0.4
+   },
+   {
+    "text": "bir",
+    "start": 0.52,
+    "end": 0.64
+   },
+   {
+    "text": "khil",
+    "start": 0.68,
+    "end": 0.96
+   },
+   {
+    "text": "—",
+    "start": 1.36,
+    "end": 1.387
+   },
+   {
+    "text": "qirq",
+    "start": 1.413,
+    "end": 1.6
+   },
+   {
+    "text": "ta",
+    "start": 1.68,
+    "end": 1.76
+   },
+   {
+    "text": "avtomobil.",
+    "start": 1.84,
+    "end": 2.96
+   },
+   {
+    "text": "Unda",
+    "start": 3.04,
+    "end": 3.2
+   },
+   {
+    "text": "nega",
+    "start": 3.24,
+    "end": 3.52
+   },
+   {
+    "text": "ikki",
+    "start": 3.68,
+    "end": 3.84
+   },
+   {
+    "text": "khil",
+    "start": 3.88,
+    "end": 4
+   },
+   {
+    "text": "vaqt",
+    "start": 4.08,
+    "end": 4.32
+   },
+   {
+    "text": "bor:",
+    "start": 4.44,
+    "end": 4.96
+   },
+   {
+    "text": "olti",
+    "start": 5.04,
+    "end": 5.32
+   },
+   {
+    "text": "yuz",
+    "start": 5.36,
+    "end": 5.52
+   },
+   {
+    "text": "yetmish",
+    "start": 5.6,
+    "end": 5.84
+   },
+   {
+    "text": "besh",
+    "start": 5.92,
+    "end": 6.08
+   },
+   {
+    "text": "soniya",
+    "start": 6.16,
+    "end": 6.64
+   },
+   {
+    "text": "va",
+    "start": 6.8,
+    "end": 7.04
+   },
+   {
+    "text": "besh",
+    "start": 7.28,
+    "end": 7.52
+   },
+   {
+    "text": "yuz",
+    "start": 7.56,
+    "end": 7.68
+   },
+   {
+    "text": "yetmish",
+    "start": 7.76,
+    "end": 8
+   },
+   {
+    "text": "toʻrt",
+    "start": 8.08,
+    "end": 8.32
+   },
+   {
+    "text": "soniya?",
+    "start": 8.44,
+    "end": 9.04
+   }
+  ]
+ },
+ "s2": {
+  "duration": 14.367347,
+  "words": [
+   {
+    "text": "Takt",
+    "start": 0,
+    "end": 0.32
+   },
+   {
+    "text": "Time",
+    "start": 0.4,
+    "end": 0.8
+   },
+   {
+    "text": "kharidor",
+    "start": 0.88,
+    "end": 1.28
+   },
+   {
+    "text": "talabiga",
+    "start": 1.36,
+    "end": 1.84
+   },
+   {
+    "text": "mos",
+    "start": 1.92,
+    "end": 2.16
+   },
+   {
+    "text": "ishlab",
+    "start": 2.24,
+    "end": 2.48
+   },
+   {
+    "text": "chiqarish",
+    "start": 2.56,
+    "end": 2.96
+   },
+   {
+    "text": "ritmini",
+    "start": 3.08,
+    "end": 3.36
+   },
+   {
+    "text": "koʻrsatadi.",
+    "start": 3.44,
+    "end": 4.52
+   },
+   {
+    "text": "Toʻrt",
+    "start": 4.56,
+    "end": 4.72
+   },
+   {
+    "text": "yuz",
+    "start": 4.8,
+    "end": 5.04
+   },
+   {
+    "text": "ellik",
+    "start": 5.12,
+    "end": 5.44
+   },
+   {
+    "text": "daqiqada",
+    "start": 5.56,
+    "end": 6.16
+   },
+   {
+    "text": "qirq",
+    "start": 6.2,
+    "end": 6.4
+   },
+   {
+    "text": "ta",
+    "start": 6.48,
+    "end": 6.56
+   },
+   {
+    "text": "avtomobil",
+    "start": 6.64,
+    "end": 7.12
+   },
+   {
+    "text": "chiqarish",
+    "start": 7.16,
+    "end": 7.52
+   },
+   {
+    "text": "uchun",
+    "start": 7.6,
+    "end": 8.16
+   },
+   {
+    "text": "liniyadan",
+    "start": 8.24,
+    "end": 8.88
+   },
+   {
+    "text": "oʻrtacha",
+    "start": 8.96,
+    "end": 9.6
+   },
+   {
+    "text": "har",
+    "start": 9.76,
+    "end": 9.92
+   },
+   {
+    "text": "oʻn",
+    "start": 10,
+    "end": 10.12
+   },
+   {
+    "text": "bir",
+    "start": 10.16,
+    "end": 10.24
+   },
+   {
+    "text": "daqiqa",
+    "start": 10.32,
+    "end": 11.12
+   },
+   {
+    "text": "oʻn",
+    "start": 11.2,
+    "end": 11.36
+   },
+   {
+    "text": "besh",
+    "start": 11.4,
+    "end": 11.6
+   },
+   {
+    "text": "soniyada",
+    "start": 11.68,
+    "end": 12.24
+   },
+   {
+    "text": "bitta",
+    "start": 12.32,
+    "end": 12.56
+   },
+   {
+    "text": "avtomobil",
+    "start": 12.64,
+    "end": 13.12
+   },
+   {
+    "text": "chiqishi",
+    "start": 13.2,
+    "end": 13.44
+   },
+   {
+    "text": "kerak.",
+    "start": 13.52,
+    "end": 14.4
+   }
+  ]
+ },
+ "s3": {
+  "duration": 10.684082,
+  "words": [
+   {
+    "text": "Endi",
+    "start": 0,
+    "end": 0.32
+   },
+   {
+    "text": "liniya",
+    "start": 0.44,
+    "end": 0.88
+   },
+   {
+    "text": "shu",
+    "start": 0.92,
+    "end": 1.04
+   },
+   {
+    "text": "vaqtning",
+    "start": 1.12,
+    "end": 1.6
+   },
+   {
+    "text": "sakson",
+    "start": 1.68,
+    "end": 2.08
+   },
+   {
+    "text": "besh",
+    "start": 2.16,
+    "end": 2.32
+   },
+   {
+    "text": "foizida",
+    "start": 2.4,
+    "end": 2.88
+   },
+   {
+    "text": "ishlaydi,",
+    "start": 2.96,
+    "end": 3.32
+   },
+   {
+    "text": "deb",
+    "start": 3.36,
+    "end": 3.52
+   },
+   {
+    "text": "olaylik.",
+    "start": 3.6,
+    "end": 4.52
+   },
+   {
+    "text": "Buni",
+    "start": 4.56,
+    "end": 5.04
+   },
+   {
+    "text": "Uptime",
+    "start": 5.12,
+    "end": 5.6
+   },
+   {
+    "text": "deymiz.",
+    "start": 5.68,
+    "end": 6.52
+   },
+   {
+    "text": "Ishlash",
+    "start": 6.56,
+    "end": 6.88
+   },
+   {
+    "text": "vaqti",
+    "start": 6.96,
+    "end": 7.2
+   },
+   {
+    "text": "qisqardi.",
+    "start": 7.28,
+    "end": 8.28
+   },
+   {
+    "text": "Buyurtma",
+    "start": 8.32,
+    "end": 8.72
+   },
+   {
+    "text": "esa",
+    "start": 8.96,
+    "end": 9.2
+   },
+   {
+    "text": "hamon",
+    "start": 9.32,
+    "end": 9.68
+   },
+   {
+    "text": "qirq",
+    "start": 9.72,
+    "end": 9.92
+   },
+   {
+    "text": "ta.",
+    "start": 10,
+    "end": 10.72
+   }
+  ]
+ },
+ "s4": {
+  "duration": 18.12898,
+  "words": [
+   {
+    "text": "Actual",
+    "start": 0,
+    "end": 0.4
+   },
+   {
+    "text": "Takt",
+    "start": 0.56,
+    "end": 0.8
+   },
+   {
+    "text": "Time",
+    "start": 0.88,
+    "end": 1.12
+   },
+   {
+    "text": "liniya",
+    "start": 1.24,
+    "end": 1.68
+   },
+   {
+    "text": "ishlayotgan",
+    "start": 1.76,
+    "end": 2.32
+   },
+   {
+    "text": "paytda",
+    "start": 2.4,
+    "end": 2.96
+   },
+   {
+    "text": "rejani",
+    "start": 3.04,
+    "end": 3.44
+   },
+   {
+    "text": "bajarish",
+    "start": 3.48,
+    "end": 3.92
+   },
+   {
+    "text": "uchun",
+    "start": 4,
+    "end": 4.24
+   },
+   {
+    "text": "kerakli",
+    "start": 4.32,
+    "end": 4.8
+   },
+   {
+    "text": "ritmni",
+    "start": 4.92,
+    "end": 5.2
+   },
+   {
+    "text": "koʻrsatadi.",
+    "start": 5.28,
+    "end": 6.44
+   },
+   {
+    "text": "Olti",
+    "start": 6.48,
+    "end": 6.68
+   },
+   {
+    "text": "yuz",
+    "start": 6.72,
+    "end": 6.8
+   },
+   {
+    "text": "yetmish",
+    "start": 6.88,
+    "end": 7.2
+   },
+   {
+    "text": "besh",
+    "start": 7.28,
+    "end": 7.44
+   },
+   {
+    "text": "soniyaning",
+    "start": 7.52,
+    "end": 8.08
+   },
+   {
+    "text": "sakson",
+    "start": 8.12,
+    "end": 8.48
+   },
+   {
+    "text": "besh",
+    "start": 8.52,
+    "end": 8.72
+   },
+   {
+    "text": "foizi",
+    "start": 8.84,
+    "end": 9.6
+   },
+   {
+    "text": "—",
+    "start": 9.627,
+    "end": 9.653
+   },
+   {
+    "text": "takhminan",
+    "start": 9.68,
+    "end": 10.32
+   },
+   {
+    "text": "besh",
+    "start": 10.36,
+    "end": 10.56
+   },
+   {
+    "text": "yuz",
+    "start": 10.64,
+    "end": 10.8
+   },
+   {
+    "text": "yetmish",
+    "start": 10.88,
+    "end": 11.2
+   },
+   {
+    "text": "toʻrt",
+    "start": 11.24,
+    "end": 11.44
+   },
+   {
+    "text": "soniya.",
+    "start": 11.52,
+    "end": 12.44
+   },
+   {
+    "text": "Demak,",
+    "start": 12.48,
+    "end": 13.16
+   },
+   {
+    "text": "har",
+    "start": 13.2,
+    "end": 13.36
+   },
+   {
+    "text": "toʻqqiz",
+    "start": 13.44,
+    "end": 13.84
+   },
+   {
+    "text": "daqiqa",
+    "start": 13.92,
+    "end": 14.56
+   },
+   {
+    "text": "oʻttiz",
+    "start": 14.6,
+    "end": 14.88
+   },
+   {
+    "text": "toʻrt",
+    "start": 14.92,
+    "end": 15.12
+   },
+   {
+    "text": "soniyada",
+    "start": 15.2,
+    "end": 15.76
+   },
+   {
+    "text": "bitta",
+    "start": 15.8,
+    "end": 16.08
+   },
+   {
+    "text": "avtomobil",
+    "start": 16.16,
+    "end": 16.72
+   },
+   {
+    "text": "chiqishi",
+    "start": 16.8,
+    "end": 17.04
+   },
+   {
+    "text": "kerak.",
+    "start": 17.12,
+    "end": 18.16
+   }
+  ]
+ },
+ "s5": {
+  "duration": 10.44898,
+  "words": [
+   {
+    "text": "Qisqasi,",
+    "start": 0,
+    "end": 0.8
+   },
+   {
+    "text": "TT",
+    "start": 0.88,
+    "end": 1.44
+   },
+   {
+    "text": "xaridor",
+    "start": 1.6,
+    "end": 2.08
+   },
+   {
+    "text": "talabidan",
+    "start": 2.16,
+    "end": 2.64
+   },
+   {
+    "text": "kelib",
+    "start": 2.72,
+    "end": 2.88
+   },
+   {
+    "text": "chiqadi.",
+    "start": 2.92,
+    "end": 3.76
+   },
+   {
+    "text": "ATT",
+    "start": 3.8,
+    "end": 4.32
+   },
+   {
+    "text": "esa",
+    "start": 4.52,
+    "end": 4.72
+   },
+   {
+    "text": "toʻxtashlarni",
+    "start": 4.88,
+    "end": 5.56
+   },
+   {
+    "text": "hisobga",
+    "start": 5.6,
+    "end": 6
+   },
+   {
+    "text": "olib,",
+    "start": 6.08,
+    "end": 6.64
+   },
+   {
+    "text": "liniya",
+    "start": 6.72,
+    "end": 7.04
+   },
+   {
+    "text": "ishlaganda",
+    "start": 7.12,
+    "end": 7.76
+   },
+   {
+    "text": "qanday",
+    "start": 7.8,
+    "end": 8.16
+   },
+   {
+    "text": "ritmni",
+    "start": 8.24,
+    "end": 8.64
+   },
+   {
+    "text": "ushlash",
+    "start": 8.76,
+    "end": 9.04
+   },
+   {
+    "text": "kerakligini",
+    "start": 9.12,
+    "end": 9.6
+   },
+   {
+    "text": "bildiradi.",
+    "start": 9.68,
+    "end": 10.4
+   }
+  ]
+ }
+}

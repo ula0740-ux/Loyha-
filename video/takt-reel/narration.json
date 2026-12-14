@@ -1,0 +1,11 @@
+{
+  "voice": "EXAVITQu4vr4xnSDxMaL",
+  "model": "eleven_v4",
+  "lines": [
+    { "id": "s1", "text": "Reja bir xil — 40 ta avtomobil. Unda nega ikki xil vaqt bor: 675 soniya va 574 soniya?" },
+    { "id": "s2", "text": "{Takt Time} xaridor talabiga mos ishlab chiqarish ritmini koʻrsatadi. 450 daqiqada 40 ta avtomobil chiqarish uchun liniyadan oʻrtacha har 11 daqiqa 15 soniyada bitta avtomobil chiqishi kerak." },
+    { "id": "s3", "text": "Endi liniya shu vaqtning 85 foizida ishlaydi, deb olaylik. Buni {Uptime} deymiz. Ishlash vaqti qisqardi. Buyurtma esa hamon 40 ta." },
+    { "id": "s4", "text": "{Actual Takt Time} liniya ishlayotgan paytda rejani bajarish uchun kerakli ritmni koʻrsatadi. 675 soniyaning 85 foizi — taxminan 574 soniya. Demak, har 9 daqiqa 34 soniyada bitta avtomobil chiqishi kerak." },
+    { "id": "s5", "text": "Qisqasi, {TT} xaridor talabidan kelib chiqadi. {ATT} esa toʻxtashlarni hisobga olib, liniya ishlaganda qanday ritmni ushlash kerakligini bildiradi." }
+  ]
+}

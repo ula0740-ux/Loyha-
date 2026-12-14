@@ -1,0 +1,16 @@
+{
+ "voice": "EXAVITQu4vr4xnSDxMaL",
+ "model": "eleven_v4",
+ "lines": [
+  { "id": "s01", "text": "— Bogʻni aylanamizmi, Mittivoy? Bolakay mushukchani savatchaga oʻtqazdi." },
+  { "id": "s02", "text": "Ular yoʻlga tushishdi. Mayin shamol Mittivoyning moʻylovlarini qitiqladi." },
+  { "id": "s03", "text": "Birdan Mittivoyning quloqlari dikkaydi. Qarshisida oltin kapalak uchardi!" },
+  { "id": "s04", "text": "Kapalak koʻprik tomon uchdi. Bolakay yoʻlda shoxchani koʻrib, toʻxtadi." },
+  { "id": "s05", "text": "— Bir daqiqa, Mittivoy! Bolakay velosipeddan tushib, shoxchani oldi." },
+  { "id": "s06", "text": "Bolakay shoxchani maysaga qoʻydi. Kapalak esa uning uchiga qoʻndi." },
+  { "id": "s07", "text": "Bolakay velosipedini yetaklab koʻprikdan oʻtdi. Mittivoy shildiragan soyga qaradi." },
+  { "id": "s08", "text": "Koʻprik ortida katta gulzor ochildi. Mittivoy qaysi tomonga qarashni bilmay qoldi!" },
+  { "id": "s09", "text": "Kapalak yana qaytdi. Bu safar u Mittivoyning savatchasiga qoʻndi." },
+  { "id": "s10", "text": "— Xayr, kapalak! Bolakay va Mittivoy uyga qaytishdi. Kapalak gullar orasiga uchib ketdi." }
+ ]
+}

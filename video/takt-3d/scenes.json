@@ -1,0 +1,50 @@
+{
+ "style": "High-end 3D animated feature film, Pixar quality, realistic materials, cinematic lighting and depth of field, slightly stylized characters. The cars are the exact white compact SUV from the car reference image (white body, black roof rails, black wheel arches and lower trim, slim LED headlights, wide dark grille, two-tone alloy wheels). In the plant the SUVs always move in ONE single straight row, nose to tail, on one conveyor line. The foreman is the man from the person reference image (yellow hard hat, short dark mustache, navy overalls with lime-green reflective stripes, tablet); workers wear the same uniform. The background is always alive and engaging like a real plant: workers chat with each other while they work, share a joke and laugh, nod, point, pass tools to each other, a worker playfully nudges a colleague, natural friendly teamwork in every shot. Dynamic cinematography with several different camera angles and cuts in this clip. Real-speed natural motion. No readable text, no numbers, no letters, no subtitles, no logos.",
+ "scenes": [
+  {
+   "id": 1,
+   "dur": 10,
+   "prompt": "Shot 1: sweeping aerial drone shot at dawn over a modern car plant, flying toward the huge open gate. Shot 2: inside, a long single row of white SUVs moving on the conveyor, low angle tracking. Shot 3: in a glass-walled office on the mezzanine the foreman stands between two large wall clocks, looks from one to the other, scratches his hard hat and raises his eyebrows to camera, comically puzzled."
+  },
+  {
+   "id": 2,
+   "dur": 12,
+   "prompt": "Body shop: orange robotic welding arms spark rhythmically on bare white SUV body shells moving in a single row; at each station a soft green light pulses exactly as the next body arrives, like a heartbeat. Cut to close-up of sparks in slow rhythm, then a high angle from a steel catwalk where the foreman nods to the beat, tapping his tablet."
+  },
+  {
+   "id": 3,
+   "dur": 14,
+   "prompt": "Final inspection tunnel of bright white light bars: a finished white SUV rolls out through the glowing tunnel toward camera. Extreme close-up of the foreman's thumb clicking a stopwatch, he nods proudly. Cut to a side tracking shot: the next finished SUV rolls out at the same steady interval, the foreman clicks again and gives a thumbs up."
+  },
+  {
+   "id": 4,
+   "dur": 9,
+   "prompt": "Paint shop: glossy freshly painted white SUV bodies glide in a single row through a clean bright paint booth with soft mist, top-down overhead shot. Cut to a dark control room with large glowing blank screens: the foreman looks up at a big green status lamp and smiles calmly."
+  },
+  {
+   "id": 5,
+   "dur": 12,
+   "prompt": "Door assembly station, handheld close-ups: a young operator fumbles and drops a wrench into the conveyor with a clang; an overhead andon tower lamp turns red and flashes, the line halts abruptly, workers freeze. Whip pan to the foreman: his eyes go wide, he slaps his forehead and runs toward the station. Comedic but realistic tension, red light reflections on the white SUVs."
+  },
+  {
+   "id": 6,
+   "dur": 22,
+   "prompt": "Shot 1: close-up of gloved hands of the foreman and the young operator removing the wrench and fixing the conveyor together. Shot 2: the operator apologizes, the foreman kindly pats his shoulder. Shot 3: in a quiet corner with soft window light the foreman calculates on his tablet, focused, screen glow on his face, no readable text. Shot 4: wide shot, the red andon lamp switches back to green, the line restarts and relieved workers cheer quietly."
+  },
+  {
+   "id": 7,
+   "dur": 15,
+   "prompt": "Control room with wide blank glowing monitors: close-up of the foreman's hand turning a big chrome control dial a little bit. Cut to a fast tracking shot along the line: wheel installation with power tools, workers mounting tires on SUVs a bit faster with precise teamwork. Cut back to the foreman watching through the control room glass with a determined smile."
+  },
+  {
+   "id": 8,
+   "dur": 17,
+   "prompt": "End of the line: finished white SUVs drive off the line one after another at a steady faster rhythm, camera mounted low beside a moving SUV, then a wide shot of the plant exit. The foreman clicks his stopwatch each time and grins wider; the team high-fives; a worker gives a thumbs up from the driver's seat of an SUV."
+  },
+  {
+   "id": 9,
+   "dur": 21,
+   "prompt": "Golden sunset outside the plant: a long neat single row of finished white SUVs parked in the yard, warm light on the paint. The foreman walks along the row with his team, they stop in front of the cars and smile proudly; close-up as the foreman looks at camera and gives a confident wink; then the camera cranes up high into a drone shot over the row of cars and the plant at sunset."
+  }
+ ]
+}
